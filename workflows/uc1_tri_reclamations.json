@@ -5,14 +5,17 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "reclamation-auto",
-        "responseMode": "lastNode",
+        "responseMode": "responseNode",
         "options": {}
       },
       "id": "89c5dcac-aa13-407a-87b3-50af7850b3a5",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [0, 0],
+      "position": [
+        0,
+        0
+      ],
       "webhookId": "bf32b704-0851-47b9-a5e1-4c486a41e826"
     },
     {
@@ -75,7 +78,10 @@
       "name": "Normaliser",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [220, 0]
+      "position": [
+        220,
+        0
+      ]
     },
     {
       "parameters": {
@@ -106,7 +112,10 @@
       "name": "Test à blanc ?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [440, 0]
+      "position": [
+        440,
+        0
+      ]
     },
     {
       "parameters": {
@@ -118,7 +127,11 @@
       "name": "Déjà traitée ?",
       "type": "n8n-nodes-base.removeDuplicates",
       "typeVersion": 2,
-      "position": [660, 100]
+      "position": [
+        660,
+        100
+      ],
+      "alwaysOutputData": true
     },
     {
       "parameters": {},
@@ -126,7 +139,73 @@
       "name": "Réclamation à analyser",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "position": [880, 0]
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f395bd75-a05a-4770-addf-4411e04fc630",
+              "leftValue": "={{ $json.message_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b00bd1cc-256e-43c0-93b1-bd31cde72f7f",
+      "name": "Nouvelle ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"statut\": \"doublon\", \"message_id\": $('Normaliser').first().json.message_id } }}",
+        "options": {}
+      },
+      "id": "96f47416-2c3c-4111-a387-4d2d3560e6cc",
+      "name": "Répondre : doublon",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "id": "9ef19b5f-a649-4005-a558-c3370d2c5ebf",
+      "name": "Répondre : résultat",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        0
+      ]
     }
   ],
   "connections": {
@@ -174,7 +253,36 @@
       "main": [
         [
           {
+            "node": "Nouvelle ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nouvelle ?": {
+      "main": [
+        [
+          {
             "node": "Réclamation à analyser",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Répondre : doublon",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Réclamation à analyser": {
+      "main": [
+        [
+          {
+            "node": "Répondre : résultat",
             "type": "main",
             "index": 0
           }
