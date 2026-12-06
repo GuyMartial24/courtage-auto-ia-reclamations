@@ -1,0 +1,87 @@
+{
+  "name": "UC1 – Alerte en cas d'erreur",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "438d38a3-7607-4e99-8a0d-3eb6fcdadde2",
+      "name": "Exécution en échec",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Alerte envoyée quand une exécution de l'un des workflows du projet échoue.\n// Données fournies par le nœud Error Trigger : workflow, exécution, erreur.\n\nconst echapper = (v) => String(v ?? '')\n  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')\n  .replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\n\nconst { execution = {}, workflow = {}, trigger } = $json;\nconst erreur = execution.error || trigger?.error || {};\nconst noeud = execution.lastNodeExecuted || erreur.node?.name || 'inconnu';\nconst message = erreur.message || erreur.description || 'Erreur sans message';\nconst MODES = { webhook: 'webhook (réclamation reçue)', trigger: 'déclencheur (e-mail ou planification)', integrated: 'appelé par un autre workflow', manual: 'test manuel' };\n\n// L'éditeur n'est pas exposé sur Internet : le lien s'ouvre par le tunnel SSH\nconst lien = execution.id && workflow.id\n  ? `http://localhost:5679/workflow/${encodeURIComponent(workflow.id)}/executions/${encodeURIComponent(execution.id)}`\n  : '';\n\nconst ligne = (k, v) => `<tr><td style=\"padding:6px 12px 6px 0;color:#57534e;white-space:nowrap;vertical-align:top\">${k}</td><td style=\"padding:6px 0\">${v}</td></tr>`;\n\nconst html = `<!DOCTYPE html><html lang=\"fr\"><body style=\"margin:0;padding:24px;background:#f5f5f4;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1c1917\">\n<table role=\"presentation\" width=\"100%\"><tr><td align=\"center\">\n<table role=\"presentation\" width=\"640\" style=\"max-width:640px;background:#ffffff;border-radius:10px;text-align:left;border-top:4px solid #b42318\"><tr><td style=\"padding:22px 28px\">\n<h1 style=\"font-size:18px;margin:0 0 4px;color:#b42318\">Échec d'exécution : ${echapper(workflow.name || 'workflow inconnu')}</h1>\n<p style=\"margin:0 0 14px;color:#57534e\">Une exécution s'est arrêtée sur une erreur. Selon le nœud concerné, une réclamation peut ne pas avoir été traitée.</p>\n<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\">\n${ligne('Nœud en échec', `<strong>${echapper(noeud)}</strong>`)}\n${ligne('Message', `<span style=\"font-family:Consolas,monospace;background:#fef3f2;padding:2px 6px;border-radius:4px\">${echapper(message)}</span>`)}\n${ligne('Origine', echapper(MODES[execution.mode] || execution.mode || 'inconnue'))}\n${ligne('Exécution', `n° ${echapper(execution.id || '?')}${execution.retryOf ? ` (nouvel essai de la n° ${echapper(execution.retryOf)})` : ''}`)}\n${ligne('Date', echapper($now.setZone('Europe/Paris').toFormat(\"dd/MM/yyyy 'à' HH:mm\")))}\n</table>\n${lien ? `<p style=\"margin:18px 0 4px\"><a href=\"${lien}\" style=\"display:inline-block;background:#1c1917;color:#ffffff;text-decoration:none;font-weight:bold;border-radius:8px;padding:10px 18px\">Ouvrir l'exécution dans n8n</a></p>\n<p style=\"margin:0;color:#78716c;font-size:12px\">Le lien s'ouvre une fois le tunnel SSH vers l'éditeur actif (voir docs/deploiement.md).</p>` : ''}\n<p style=\"margin:16px 0 0;color:#57534e;font-size:13px\">Premiers réflexes : vérifier dans l'exécution les données reçues par le nœud en échec, puis l'état du service externe concerné (Groq, HubSpot, Gmail). Une réclamation reçue par webhook peut être renvoyée : le dédoublonnage évite tout doublon de ticket.</p>\n</td></tr></table></td></tr></table></body></html>`;\n\nreturn [{ json: {\n  html,\n  sujet: `[Erreur] ${workflow.name || 'workflow'} : échec sur « ${noeud} »`,\n} }];\n"
+      },
+      "id": "0603c0b3-f7be-4d77-af1f-2a94c49910ec",
+      "name": "Préparer l'alerte",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "=Service client (démo) <{{ $env.EXPEDITEUR_EMAIL }}>",
+        "toEmail": "={{ $env.VALIDATEUR_EMAIL }}",
+        "subject": "={{ $json.sujet }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "452011dc-fdbd-4054-997f-ebaa874fdcba",
+      "name": "Envoyer l'alerte",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        0
+      ],
+      "webhookId": "8029e3d9-2410-49ad-9708-26c2a75d21f4",
+      "credentials": {
+        "smtp": {
+          "id": "NrvHM2aOr4BvGGCX",
+          "name": "Gmail SMTP - courtage"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Exécution en échec": {
+      "main": [
+        [
+          {
+            "node": "Préparer l'alerte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer l'alerte": {
+      "main": [
+        [
+          {
+            "node": "Envoyer l'alerte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
