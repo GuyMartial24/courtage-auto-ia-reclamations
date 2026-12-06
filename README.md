@@ -32,6 +32,7 @@ Un négociant ou courtier automobile reçoit des réclamations variées, surtout
 - **Un ticket HubSpot priorisé**, rattaché à la fiche du client.
 - **Un brouillon de réponse prudent** : il ne reconnaît aucune responsabilité et ne promet aucun remboursement.
 - **Une validation humaine avant tout envoi** : l'IA prépare, le responsable décide, et peut modifier la réponse.
+- **Un suivi qualité** : une alerte dès qu'un dossier dépasse son délai cible, et un rapport hebdomadaire qui fait ressortir les dysfonctionnements récurrents avec des propositions d'actions correctives.
 - **Un gain de temps mesuré** : la partie automatique prend 5 à 8 secondes ; il reste au responsable environ 2 minutes de décision par réclamation (médiane de 3 essais), contre une quinzaine de minutes estimées pour un traitement entièrement manuel ([calcul détaillé](docs/gain.md)).
 
 **[Essayer la démo en ligne](https://courtage-auto-demo.duckdns.org/form/reclamation-demo)** : collez une réclamation ou choisissez un exemple, l'analyse et le brouillon de réponse s'affichent en quelques secondes. La démo est en lecture seule : elle n'écrit ni dans le CRM ni dans une boîte e-mail.
@@ -78,6 +79,8 @@ Le temps manuel de 15 minutes est une estimation tirée de repères publics : 6 
 6. **Brouillon de réponse** : vouvoiement, un paragraphe par idée, aucun engagement (ni remboursement, ni reconnaissance de responsabilité), seul le délai de recontact est annoncé. Une relecture déterministe neutralise les accords genrés.
 7. **HubSpot** : le contact est créé ou mis à jour, puis un ticket priorisé est créé avec l'analyse complète, le brouillon et le message d'origine.
 8. **Validation humaine** : le responsable reçoit un e-mail récapitulatif et ouvre un formulaire pour envoyer la réponse, la modifier avant envoi, ou traiter lui-même. Le ticket change d'étape selon la décision. Sans décision sous 48 h, rien n'est envoyé.
+9. **Suivi des dossiers non traités** : toutes les heures, les tickets encore ouverts dont le délai cible est dépassé (4 h pour un P1, 24 h pour un P2, 48 h pour un P3, 5 jours pour un P4) déclenchent une alerte au responsable, une seule fois par ticket.
+10. **Rapport qualité hebdomadaire** : chaque lundi, le volume par catégorie, priorité, risque et étape de traitement, puis les dysfonctionnements récurrents et des propositions d'actions correctives rédigées par le LLM.
 
 ### Dans le CRM HubSpot
 
@@ -100,6 +103,13 @@ Un cas complet, de bout en bout sur l'infrastructure de démo et avec une récla
 | 1. E-mail de validation reçu par le responsable | 2. Réclamation et réponse envoyée, dans la boîte du client |
 |---|---|
 | ![E-mail de validation](docs/images/email-validation.png) | ![Échange complet](docs/images/echange-complet.png) |
+
+### Suivi qualité
+
+Deux workflows planifiés exploitent les tickets HubSpot pour piloter le service client :
+
+- **UC1 – Dossiers en retard** (toutes les heures) : interroge les tickets ouverts (« Nouveau » ou « En attente de nous »), compare leur ancienneté au délai cible de leur priorité, et envoie un e-mail récapitulatif avec un lien direct vers chaque ticket en retard. Un ticket n'est signalé qu'une fois (dédoublonnage entre exécutions).
+- **UC1 – Rapport hebdomadaire** (chaque lundi à 8 h) : calcule les chiffres de la semaine de façon déterministe (catégories, priorités, risques juridique, de réputation et commercial, étapes), puis demande au LLM d'identifier les dysfonctionnements récurrents et de proposer des actions correctives, présentées comme des hypothèses à valider. Seuls les catégories et les résumés sont transmis au modèle, jamais le nom ou l'adresse d'un client.
 
 ## Architecture
 
@@ -175,7 +185,7 @@ Aujourd'hui, une panne de la démo ou du traitement n'est repérée qu'en consul
 - **Une surveillance externe de disponibilité** (par exemple UptimeRobot, offre gratuite) : une sonde de type *Keyword* qui charge le formulaire de démo toutes les 5 minutes et alerte par e-mail si le texte attendu n'apparaît plus. Elle détecte une panne du serveur, du reverse proxy, du DNS ou de n8n, ainsi qu'un workflow dépublié, sans consommer de quota d'analyse. Une page de statut publique peut afficher le taux de disponibilité.
 - **Un workflow d'erreur n8n** (*Error Workflow*) : toute exécution en échec (fournisseur LLM indisponible, erreur HubSpot, envoi d'e-mail refusé) déclenche une alerte au responsable, avec le nom du nœud en cause et le lien vers l'exécution.
 - **Une sonde fonctionnelle quotidienne** : une réclamation de test envoyée en mode test à blanc, dont on vérifie la catégorie et la priorité. Elle détecte ce que la surveillance de disponibilité ne voit pas, comme un modèle retiré par le fournisseur ou une baisse de qualité des réponses.
-- **Un tableau de suivi** construit à partir des tickets HubSpot : volume par catégorie, part des réponses envoyées sans modification, délai entre la réception et la validation.
+- **Un tableau de bord** en complément du rapport hebdomadaire : part des réponses envoyées sans modification, délai moyen entre la réception et la validation, évolution d'une semaine à l'autre.
 
 ### Autres pistes
 
@@ -191,6 +201,8 @@ Aujourd'hui, une panne de la démo ou du traitement n'est repérée qu'en consul
 | [workflows/analyse_reclamation.json](workflows/analyse_reclamation.json) | Sous-workflow : analyse LLM, règles métier, brouillon, relecture |
 | [workflows/uc1_entree_gmail.json](workflows/uc1_entree_gmail.json) | Entrée par e-mail (IMAP), transmise au webhook |
 | [workflows/uc1_demo_publique.json](workflows/uc1_demo_publique.json) | Formulaire de démo publique |
+| [workflows/uc1_dossiers_en_retard.json](workflows/uc1_dossiers_en_retard.json) | Alerte horaire sur les tickets en retard sur leur délai cible |
+| [workflows/uc1_rapport_hebdomadaire.json](workflows/uc1_rapport_hebdomadaire.json) | Rapport qualité hebdomadaire : statistiques et dysfonctionnements récurrents |
 | [data/reclamations_fictives.json](data/reclamations_fictives.json) | 18 réclamations fictives étiquetées |
 | [scripts/evaluate.py](scripts/evaluate.py) | Script d'évaluation (bibliothèque standard Python uniquement) |
 | [docs/evaluation.md](docs/evaluation.md) | Dernier rapport d'évaluation |
@@ -211,8 +223,8 @@ docker compose up -d
 
 Puis, dans n8n (http://localhost:5679) :
 1. créer les credentials Groq, HubSpot Service Key, SMTP et IMAP ;
-2. importer d'abord `analyse_reclamation.json`, puis les trois autres workflows, et sélectionner les credentials dans les nœuds concernés ;
-3. publier les quatre workflows.
+2. importer d'abord `analyse_reclamation.json`, puis les cinq autres workflows, et sélectionner les credentials dans les nœuds concernés ;
+3. publier les six workflows.
 
 Évaluer la précision (en test à blanc, sans écriture dans HubSpot) :
 
