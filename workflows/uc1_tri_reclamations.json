@@ -398,50 +398,6 @@
     },
     {
       "parameters": {
-        "operation": "sendAndWait",
-        "fromEmail": "=Service client (démo) <{{ $env.EXPEDITEUR_EMAIL }}>",
-        "toEmail": "={{ $env.VALIDATEUR_EMAIL }}",
-        "subject": "={{ `[${$('Résultat avec CRM').first().json.priorite.code}] Validation de la réponse : ${$('Résultat avec CRM').first().json.subject}` }}",
-        "message": "={{ (() => { const r = $('Résultat avec CRM').first().json; const a = r.analyse; const p = r.priorite; return [\n`Nouvelle réclamation : priorité ${p.code} (${p.libelle}), réponse attendue sous ${p.delai_reponse_h} h.`,\nr.revue_humaine_requise ? 'ATTENTION : tentative de manipulation détectée, vérifiez l’analyse.' : null,\n`Client : ${a.nom_client || r.from_name || 'non précisé'} <${r.from_email}>`,\n`Catégorie : ${a.categorie} | Urgence : ${a.urgence} | Risque juridique : ${a.risque_juridique ? 'oui' : 'non'} | Risque de réputation : ${a.risque_reputation ? 'oui' : 'non'}`,\n`Résumé : ${a.resume}`,\n`Ticket HubSpot n° ${r.hubspot.ticket_id}`,\n'',\n'----- Réponse proposée au client -----',\nr.brouillon_reponse,\n'',\n'----- Message du client -----',\n`Objet : ${r.subject}`,\nr.body,\n].filter(l => l !== null).join('\\n'); })() }}",
-        "responseType": "approval",
-        "approvalOptions": {
-          "values": {
-            "approvalType": "double",
-            "approveLabel": "Envoyer cette réponse au client",
-            "disapproveLabel": "Je traite moi-même",
-            "buttonApprovalStyle": "primary",
-            "buttonDisapprovalStyle": "secondary"
-          }
-        },
-        "options": {
-          "limitWaitTime": {
-            "values": {
-              "limitType": "afterTimeInterval",
-              "resumeAmount": 48,
-              "resumeUnit": "hours"
-            }
-          },
-          "appendAttribution": false
-        }
-      },
-      "id": "154d014e-9e41-4534-9304-a05f768bd928",
-      "name": "Demander la validation",
-      "type": "n8n-nodes-base.emailSend",
-      "typeVersion": 2.1,
-      "position": [
-        3080,
-        100
-      ],
-      "webhookId": "22a13695-c346-4a0c-98c5-999dd668266a",
-      "credentials": {
-        "smtp": {
-          "id": "NrvHM2aOr4BvGGCX",
-          "name": "Gmail SMTP - courtage"
-        }
-      }
-    },
-    {
-      "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": true,
@@ -451,13 +407,12 @@
           },
           "conditions": [
             {
-              "id": "12416b9c-9c38-4474-b4ac-5885c2cba28d",
-              "leftValue": "={{ $json.data.approved }}",
-              "rightValue": "",
+              "id": "30e39568-206b-43b9-b821-601603d930c3",
+              "leftValue": "={{ $json['Décision'] }}",
+              "rightValue": "Envoyer la réponse au client",
               "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
+                "type": "string",
+                "operation": "equals"
               }
             },
             {
@@ -480,7 +435,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3300,
+        3740,
         100
       ]
     },
@@ -490,7 +445,7 @@
         "toEmail": "={{ $('Résultat avec CRM').first().json.from_email }}",
         "subject": "={{ 'Re: ' + $('Résultat avec CRM').first().json.subject }}",
         "emailFormat": "text",
-        "text": "={{ $('Résultat avec CRM').first().json.brouillon_reponse }}",
+        "text": "={{ ($('Attendre la décision').first().json['Réponse au client'] || '').trim() || $('Résultat avec CRM').first().json.brouillon_reponse }}",
         "options": {
           "appendAttribution": false
         }
@@ -500,7 +455,7 @@
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        3520,
+        3960,
         0
       ],
       "webhookId": "3bc62a21-0b69-4f95-8751-5475688d1656",
@@ -527,7 +482,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3740,
+        4180,
         0
       ],
       "credentials": {
@@ -553,7 +508,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3520,
+        3960,
         200
       ],
       "credentials": {
@@ -562,6 +517,101 @@
           "name": "HubSpot - courtage"
         }
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "// E-mail de validation envoyé au responsable du service client.\n// Le lien ouvre un formulaire n8n protégé par un jeton secret propre à\n// cette exécution (resumeFormUrl). Un formulaire plutôt qu'un simple lien :\n// un antivirus de messagerie qui « pré-visite » les liens ne peut pas\n// valider la réponse à la place du responsable.\n\nconst r = $('Résultat avec CRM').first().json;\nconst a = r.analyse;\nconst p = r.priorite;\n\n// Tout texte venant du client ou du modèle est échappé\nconst echapper = (valeur) => String(valeur ?? '')\n  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')\n  .replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\nconst paragraphes = (texte) => echapper(texte).replace(/\\n/g, '<br>');\n\nconst CATEGORIES = {\n  garantie_panne: 'Garantie / panne',\n  non_conformite_annonce: \"Non-conformité à l'annonce\",\n  delai_livraison: 'Délai de livraison',\n  prix_financement: 'Prix / financement',\n  administratif: 'Administratif',\n  relation_client: 'Relation client',\n  autre: 'Autre',\n};\nconst COULEURS = { P1: '#b42318', P2: '#c4320a', P3: '#175cd3', P4: '#475467' };\nconst couleur = COULEURS[p.code] || '#475467';\nconst oui = (b) => (b ? '<strong style=\"color:#b42318\">oui</strong>' : 'non');\n\nconst ligne = (libelle, valeur) => valeur\n  ? `<tr><td style=\"padding:6px 12px 6px 0;color:#57534e;white-space:nowrap;vertical-align:top\">${libelle}</td>\n     <td style=\"padding:6px 0;color:#1c1917\">${valeur}</td></tr>`\n  : '';\n\nconst html = `<!DOCTYPE html><html lang=\"fr\"><body style=\"margin:0;padding:24px;background:#f5f5f4;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1c1917\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\">\n<table role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:640px;background:#ffffff;border-radius:10px;text-align:left\">\n<tr><td style=\"padding:24px 28px 8px\">\n  <span style=\"display:inline-block;background:${couleur};color:#ffffff;font-weight:bold;border-radius:6px;padding:4px 10px\">\n    ${echapper(p.code)} · ${echapper(p.libelle)} · réponse sous ${echapper(p.delai_reponse_h)} h</span>\n  <h1 style=\"font-size:18px;margin:14px 0 4px\">${echapper(r.subject)}</h1>\n  <p style=\"margin:0;color:#57534e\">${echapper(a.resume)}</p>\n  ${r.revue_humaine_requise ? `<p style=\"margin:12px 0 0;padding:10px 12px;background:#fef3f2;border:1px solid #fda29b;border-radius:6px;color:#912018\">\n    <strong>Tentative de manipulation détectée</strong> : vérifiez l'analyse avant d'envoyer quoi que ce soit.</p>` : ''}\n</td></tr>\n<tr><td style=\"padding:8px 28px\">\n  <table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\">\n    ${ligne('Client', `${echapper(a.nom_client || r.from_name || 'non précisé')} &lt;${echapper(r.from_email)}&gt;`)}\n    ${ligne('Catégorie', echapper(CATEGORIES[a.categorie] || a.categorie))}\n    ${ligne('Urgence', echapper(a.urgence))}\n    ${ligne('Risque juridique', oui(a.risque_juridique))}\n    ${ligne('Risque de réputation', oui(a.risque_reputation))}\n    ${ligne('Véhicule', echapper(a.vehicule))}\n    ${ligne('Dossier', echapper(a.numero_dossier))}\n    ${ligne('Ticket HubSpot', `n° ${echapper(r.hubspot.ticket_id)}`)}\n  </table>\n</td></tr>\n<tr><td style=\"padding:8px 28px\">\n  <h2 style=\"font-size:15px;margin:12px 0 6px\">Réponse proposée au client</h2>\n  <div style=\"background:#fafaf9;border:1px solid #e7e5e4;border-left:4px solid #1c1917;border-radius:6px;padding:12px 14px\">${paragraphes(r.brouillon_reponse)}</div>\n</td></tr>\n<tr><td align=\"center\" style=\"padding:20px 28px\">\n  <a href=\"${$execution.resumeFormUrl}\" style=\"display:inline-block;background:#1c1917;color:#ffffff;text-decoration:none;font-weight:bold;border-radius:8px;padding:12px 22px\">Valider ou modifier la réponse</a>\n  <p style=\"margin:10px 0 0;color:#78716c;font-size:12px\">Sans décision sous 48 h, le ticket est confié à un conseiller et rien n'est envoyé au client.</p>\n</td></tr>\n<tr><td style=\"padding:8px 28px 24px\">\n  <h2 style=\"font-size:15px;margin:12px 0 6px\">Message du client</h2>\n  <div style=\"color:#44403c;border-top:1px solid #e7e5e4;padding-top:8px\">${paragraphes(r.body)}</div>\n</td></tr>\n</table></td></tr></table></body></html>`;\n\nreturn [{\n  json: {\n    html,\n    sujet: `[${p.code}] Validation de la réponse : ${r.subject}`,\n  },\n}];\n"
+      },
+      "id": "87c1df25-0256-4daf-a1b4-33f4edb13953",
+      "name": "Préparer l'e-mail de validation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "=Service client (démo) <{{ $env.EXPEDITEUR_EMAIL }}>",
+        "toEmail": "={{ $env.VALIDATEUR_EMAIL }}",
+        "subject": "={{ $json.sujet }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "476d566c-8da9-4d38-b345-2f240dd30d91",
+      "name": "Envoyer la demande de validation",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3300,
+        100
+      ],
+      "webhookId": "7b319a26-8260-4b63-a8bb-17a8d5ad0e64",
+      "credentials": {
+        "smtp": {
+          "id": "NrvHM2aOr4BvGGCX",
+          "name": "Gmail SMTP - courtage"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "formTitle": "=Validation de la réponse · ticket {{ $('Résultat avec CRM').first().json.hubspot.ticket_id }}",
+        "formDescription": "=Priorité {{ $('Résultat avec CRM').first().json.priorite.code }} · {{ $('Résultat avec CRM').first().json.subject }}\n\nVous pouvez modifier la réponse avant de l'envoyer. Si vous choisissez de traiter vous-même, rien n'est envoyé au client.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Décision",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Envoyer la réponse au client"
+                  },
+                  {
+                    "option": "Je traite moi-même"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Réponse au client",
+              "fieldType": "textarea",
+              "defaultValue": "={{ $('Résultat avec CRM').first().json.brouillon_reponse }}",
+              "placeholder": "Laissez vide pour envoyer la réponse proposée"
+            }
+          ]
+        },
+        "limitWaitTime": true,
+        "limitType": "afterTimeInterval",
+        "resumeAmount": 48,
+        "resumeUnit": "hours",
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Enregistrer la décision",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Décision enregistrée. Vous pouvez fermer cette page."
+            }
+          }
+        }
+      },
+      "id": "894562df-291a-4677-8dac-009f13df7536",
+      "name": "Attendre la décision",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3520,
+        100
+      ],
+      "webhookId": "cf634b8c-7ced-46b3-94bd-3f67ce93c4ac"
     }
   ],
   "connections": {
@@ -740,18 +790,7 @@
       "main": [
         [
           {
-            "node": "Demander la validation",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Demander la validation": {
-      "main": [
-        [
-          {
-            "node": "Approuvée ?",
+            "node": "Préparer l'e-mail de validation",
             "type": "main",
             "index": 0
           }
@@ -781,6 +820,39 @@
         [
           {
             "node": "HubSpot : réponse envoyée",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer l'e-mail de validation": {
+      "main": [
+        [
+          {
+            "node": "Envoyer la demande de validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envoyer la demande de validation": {
+      "main": [
+        [
+          {
+            "node": "Attendre la décision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attendre la décision": {
+      "main": [
+        [
+          {
+            "node": "Approuvée ?",
             "type": "main",
             "index": 0
           }
