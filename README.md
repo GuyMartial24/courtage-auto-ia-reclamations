@@ -14,6 +14,24 @@
 
 Un workflow n8n qui reçoit les réclamations clients (par e-mail ou par API), les analyse avec un LLM, calcule une priorité avec des règles métier, crée un ticket dans HubSpot et prépare une réponse. **Aucune réponse ne part sans la validation d'un responsable.**
 
+## Problématique
+
+Un négociant ou courtier automobile reçoit des réclamations variées, surtout par e-mail : pannes sous garantie, véhicule non conforme à l'annonce, retards de livraison, frais ou financement contestés, carte grise, service client injoignable. Traitées à la main, dans l'ordre d'arrivée, elles posent quatre problèmes :
+
+- **Des urgences noyées dans la masse.** Un véhicule immobilisé ou un certificat provisoire qui expire attend son tour comme une simple demande de facture.
+- **Un risque juridique repéré trop tard.** Une mise en demeure, une saisine du médiateur ou un signalement à la DGCCRF demandent une réaction rapide et prudente.
+- **Un risque pour la réputation.** Un client qui menace de publier un avis Google ou un message sur les réseaux sociaux doit être rappelé vite.
+- **Pas de suivi structuré.** Sans ticket ni priorité dans le CRM, impossible de mesurer les délais de réponse ou de repérer les problèmes qui reviennent (par exemple, toujours les mêmes frais contestés).
+
+### Ce que le projet apporte
+
+- **Un tri automatique dès l'arrivée** de chaque réclamation : catégorie, urgence, risque juridique et risque pour la réputation.
+- **Une priorisation par des règles explicites**, en plus du LLM : un mot comme « avocat » ou « DGCCRF » active le risque juridique et fait monter la priorité, même si le modèle s'est trompé.
+- **Un ticket HubSpot priorisé**, rattaché à la fiche du client.
+- **Un brouillon de réponse prudent** : il ne reconnaît aucune responsabilité et ne promet aucun remboursement.
+- **Une validation humaine avant tout envoi** : l'IA prépare, le responsable décide, et peut modifier la réponse.
+- **Un gain de temps mesuré** : la partie automatique prend 5 à 8 secondes ; il reste au responsable environ 2 minutes de décision par réclamation, contre une douzaine de minutes estimées pour un traitement entièrement manuel ([calcul détaillé](docs/gain.md)).
+
 **[Essayer la démo en ligne](https://courtage-auto-demo.duckdns.org/form/reclamation-demo)** : collez une réclamation ou choisissez un exemple, l'analyse et le brouillon de réponse s'affichent en quelques secondes. La démo est en lecture seule : elle n'écrit ni dans le CRM ni dans une boîte e-mail.
 
 Toutes les données du projet sont fictives (noms inventés, domaine réservé `example.com`).
@@ -32,6 +50,18 @@ Toutes les données du projet sont fictives (noms inventés, domaine réservé `
 | Risque de réputation | 100 % (18/18) |
 
 Analyse en 1,5 à 3 secondes par réclamation (aller-retour complet). Les limites de cette mesure sont détaillées plus bas.
+
+### Gain de temps
+
+Durées relevées dans les exécutions n8n de réclamations traitées en conditions réelles, comparées à un traitement manuel ([rapport complet](docs/gain.md), généré par [scripts/estimer_gain.py](scripts/estimer_gain.py)) :
+
+| Par réclamation | Traitement manuel | Avec l'automatisation |
+|---|---|---|
+| Lire, qualifier, saisir le ticket, rédiger, envoyer | ~12 min (hypothèse, à chronométrer) | 5 à 8 s, automatiquement |
+| Temps humain | ~12 min | **~2,4 min** (décision, mesurée) |
+| Délai avant qu'une urgence soit repérée | jusqu'à l'ouverture de la boîte e-mail | **moins de 10 s** |
+
+Soit environ **9,6 minutes gagnées par réclamation (80 %)**. Pour 200 réclamations par mois et 30 € par heure de conseiller, cela représente **32 heures et près de 960 € par mois**. Le temps manuel, le volume et le coût horaire sont des hypothèses : le script les recalcule avec les chiffres réels de l'entreprise, et [docs/gain.md](docs/gain.md) décrit le protocole de chronométrage.
 
 ## Ce que fait le workflow
 
@@ -142,6 +172,7 @@ L'analyse est un **sous-workflow** appelé à la fois par le traitement de produ
 | [data/reclamations_fictives.json](data/reclamations_fictives.json) | 18 réclamations fictives étiquetées |
 | [scripts/evaluate.py](scripts/evaluate.py) | Script d'évaluation (bibliothèque standard Python uniquement) |
 | [docs/evaluation.md](docs/evaluation.md) | Dernier rapport d'évaluation |
+| [scripts/estimer_gain.py](scripts/estimer_gain.py), [docs/gain.md](docs/gain.md) | Calcul du gain de temps et d'argent, à partir des durées mesurées ([data/mesures_temps.json](data/mesures_temps.json)) et du chronométrage manuel ([data/chronometrage_humain.csv](data/chronometrage_humain.csv)) |
 | [docs/deploiement.md](docs/deploiement.md) | Déploiement sur le VPS, tunnel SSH, reverse proxy |
 | [docker-compose.yml](docker-compose.yml), [.env.example](.env.example) | n8n 2.47 + PostgreSQL |
 

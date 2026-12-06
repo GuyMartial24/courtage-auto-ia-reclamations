@@ -1,0 +1,35 @@
+{
+  "_description": "Durées mesurées dans les données d'exécution de n8n (production, 06/12/2026), réclamations reçues par e-mail ou webhook en mode réel.",
+  "executions": [
+    {
+      "execution": 219,
+      "reclamation": "Carte grise : certificat provisoire expire vendredi",
+      "ia_s": 3.96,
+      "hubspot_s": 0.8,
+      "avant_validation_s": 5.0,
+      "decision_humaine_s": 60.0,
+      "cloture_s": 1.0,
+      "decision": "envoyée telle quelle"
+    },
+    {
+      "execution": 222,
+      "reclamation": "Véhicule non réceptionné",
+      "ia_s": 5.29,
+      "hubspot_s": 0.8,
+      "avant_validation_s": 7.84,
+      "decision_humaine_s": 144.5,
+      "cloture_s": 0.33,
+      "decision": "traitée par un conseiller"
+    },
+    {
+      "execution": 225,
+      "reclamation": "Panne grave",
+      "ia_s": 3.83,
+      "hubspot_s": 0.78,
+      "avant_validation_s": 5.63,
+      "decision_humaine_s": 224.5,
+      "cloture_s": 1.52,
+      "decision": "envoyée après modification"
+    }
+  ]
+}

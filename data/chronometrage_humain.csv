@@ -1,0 +1,2 @@
+reclamation;lecture_qualification_min;saisie_crm_min;redaction_reponse_min;relecture_envoi_min
+# Une ligne par réclamation traitée à la main, durées en minutes (ex. 2.5). Voir docs/gain.md.
