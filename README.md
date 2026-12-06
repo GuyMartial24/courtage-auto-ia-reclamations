@@ -44,9 +44,21 @@ Analyse en 1,5 à 3 secondes par réclamation (aller-retour complet). Les limite
 7. **HubSpot** : le contact est créé ou mis à jour, puis un ticket priorisé est créé avec l'analyse complète, le brouillon et le message d'origine.
 8. **Validation humaine** : le responsable reçoit un e-mail récapitulatif et ouvre un formulaire pour envoyer la réponse, la modifier avant envoi, ou traiter lui-même. Le ticket change d'étape selon la décision. Sans décision sous 48 h, rien n'est envoyé.
 
-Les contacts sont créés ou mis à jour automatiquement dans HubSpot à partir de l'adresse de l'expéditeur (adresses de test masquées) :
+### Dans HubSpot
+
+Chaque réclamation devient un ticket priorisé. L'étape du ticket suit la décision du responsable : **Nouveau** à la création, **En attente de contact** quand la réponse est envoyée, **En attente** quand un conseiller la reprend.
+
+![Tickets dans HubSpot](docs/images/hubspot-tickets.png)
+
+| Description du ticket, générée par le workflow | Historique : ticket créé par la clé de service `n8n-courtage` |
+|---|---|
+| ![Détail d'un ticket](docs/images/hubspot-ticket-detail.png) | ![Historique du ticket](docs/images/hubspot-ticket-activite.png) |
+
+Les contacts sont créés ou mis à jour automatiquement à partir de l'adresse de l'expéditeur (adresses de test masquées) :
 
 ![Contacts créés dans HubSpot](docs/images/hubspot-contacts.png)
+
+### Validation humaine
 
 Un cas réel de bout en bout : un client écrit à la boîte des réclamations, le responsable reçoit l'e-mail de validation, corrige une phrase du brouillon dans le formulaire (l'engagement sur une « inspection complète » devient « un diagnostic pourra être planifié »), et c'est sa version qui part au client.
 
