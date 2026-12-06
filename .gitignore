@@ -13,3 +13,6 @@ __pycache__/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Consignes locales de l'assistant de développement
+CLAUDE.md
