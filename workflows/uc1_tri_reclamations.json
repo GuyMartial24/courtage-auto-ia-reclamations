@@ -381,6 +381,187 @@
         2640,
         100
       ]
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "id": "b73af47b-800b-4452-a799-ea1151851cd8",
+      "name": "Répondre : résultat (réel)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2860,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "fromEmail": "={{ $env.EXPEDITEUR_EMAIL }}",
+        "toEmail": "={{ $env.VALIDATEUR_EMAIL }}",
+        "subject": "={{ `[${$('Résultat avec CRM').first().json.priorite.code}] Validation de la réponse : ${$('Résultat avec CRM').first().json.subject}` }}",
+        "message": "={{ (() => { const r = $('Résultat avec CRM').first().json; const a = r.analyse; const p = r.priorite; return [\n`Nouvelle réclamation : priorité ${p.code} (${p.libelle}), réponse attendue sous ${p.delai_reponse_h} h.`,\nr.revue_humaine_requise ? 'ATTENTION : tentative de manipulation détectée, vérifiez l’analyse.' : null,\n`Client : ${a.nom_client || r.from_name || 'non précisé'} <${r.from_email}>`,\n`Catégorie : ${a.categorie} | Urgence : ${a.urgence} | Risque juridique : ${a.risque_juridique ? 'oui' : 'non'} | Risque de réputation : ${a.risque_reputation ? 'oui' : 'non'}`,\n`Résumé : ${a.resume}`,\n`Ticket HubSpot n° ${r.hubspot.ticket_id}`,\n'',\n'----- Réponse proposée au client -----',\nr.brouillon_reponse,\n'',\n'----- Message du client -----',\n`Objet : ${r.subject}`,\nr.body,\n].filter(l => l !== null).join('\\n'); })() }}",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Envoyer cette réponse au client",
+            "disapproveLabel": "Je traite moi-même",
+            "buttonApprovalStyle": "primary",
+            "buttonDisapprovalStyle": "secondary"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "limitType": "afterTimeInterval",
+              "resumeAmount": 48,
+              "resumeUnit": "hours"
+            }
+          },
+          "appendAttribution": false
+        }
+      },
+      "id": "154d014e-9e41-4534-9304-a05f768bd928",
+      "name": "Demander la validation",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3080,
+        100
+      ],
+      "webhookId": "22a13695-c346-4a0c-98c5-999dd668266a",
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "Gmail SMTP - courtage"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "12416b9c-9c38-4474-b4ac-5885c2cba28d",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "7f08a7ad-6472-414a-a9e4-c14e6d6c8636",
+              "leftValue": "={{ $('Résultat avec CRM').first().json.from_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cde2d9c3-c665-4dd3-a6c1-a1eae774dabf",
+      "name": "Approuvée ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3300,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.EXPEDITEUR_EMAIL }}",
+        "toEmail": "={{ $('Résultat avec CRM').first().json.from_email }}",
+        "subject": "={{ 'Re: ' + $('Résultat avec CRM').first().json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $('Résultat avec CRM').first().json.brouillon_reponse }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a1140536-6d3b-414e-a31c-79d5abbf8a96",
+      "name": "Envoyer au client",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3520,
+        0
+      ],
+      "webhookId": "3bc62a21-0b69-4f95-8751-5475688d1656",
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "Gmail SMTP - courtage"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.hubapi.com/crm/v3/objects/tickets/{{ $('Résultat avec CRM').first().json.hubspot.ticket_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ properties: { hs_pipeline_stage: '2' } }) }}",
+        "options": {}
+      },
+      "id": "8a80e3e0-cc92-4c5f-a936-50e06395b2b3",
+      "name": "HubSpot : réponse envoyée",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3740,
+        0
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "NE0LXu6cP7Egfbbf",
+          "name": "HubSpot - courtage"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.hubapi.com/crm/v3/objects/tickets/{{ $('Résultat avec CRM').first().json.hubspot.ticket_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ properties: { hs_pipeline_stage: '3' } }) }}",
+        "options": {}
+      },
+      "id": "8c49efff-a67f-4ddb-8c3f-8a0621e77501",
+      "name": "HubSpot : à traiter par un conseiller",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3520,
+        200
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "NE0LXu6cP7Egfbbf",
+          "name": "HubSpot - courtage"
+        }
+      }
     }
   ],
   "connections": {
@@ -548,7 +729,58 @@
       "main": [
         [
           {
-            "node": "Répondre : résultat",
+            "node": "Répondre : résultat (réel)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Répondre : résultat (réel)": {
+      "main": [
+        [
+          {
+            "node": "Demander la validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demander la validation": {
+      "main": [
+        [
+          {
+            "node": "Approuvée ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approuvée ?": {
+      "main": [
+        [
+          {
+            "node": "Envoyer au client",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HubSpot : à traiter par un conseiller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envoyer au client": {
+      "main": [
+        [
+          {
+            "node": "HubSpot : réponse envoyée",
             "type": "main",
             "index": 0
           }
