@@ -399,7 +399,7 @@
     {
       "parameters": {
         "operation": "sendAndWait",
-        "fromEmail": "={{ $env.EXPEDITEUR_EMAIL }}",
+        "fromEmail": "=Service client (démo) <{{ $env.EXPEDITEUR_EMAIL }}>",
         "toEmail": "={{ $env.VALIDATEUR_EMAIL }}",
         "subject": "={{ `[${$('Résultat avec CRM').first().json.priorite.code}] Validation de la réponse : ${$('Résultat avec CRM').first().json.subject}` }}",
         "message": "={{ (() => { const r = $('Résultat avec CRM').first().json; const a = r.analyse; const p = r.priorite; return [\n`Nouvelle réclamation : priorité ${p.code} (${p.libelle}), réponse attendue sous ${p.delai_reponse_h} h.`,\nr.revue_humaine_requise ? 'ATTENTION : tentative de manipulation détectée, vérifiez l’analyse.' : null,\n`Client : ${a.nom_client || r.from_name || 'non précisé'} <${r.from_email}>`,\n`Catégorie : ${a.categorie} | Urgence : ${a.urgence} | Risque juridique : ${a.risque_juridique ? 'oui' : 'non'} | Risque de réputation : ${a.risque_reputation ? 'oui' : 'non'}`,\n`Résumé : ${a.resume}`,\n`Ticket HubSpot n° ${r.hubspot.ticket_id}`,\n'',\n'----- Réponse proposée au client -----',\nr.brouillon_reponse,\n'',\n'----- Message du client -----',\n`Objet : ${r.subject}`,\nr.body,\n].filter(l => l !== null).join('\\n'); })() }}",
@@ -486,7 +486,7 @@
     },
     {
       "parameters": {
-        "fromEmail": "={{ $env.EXPEDITEUR_EMAIL }}",
+        "fromEmail": "=Service client (démo) <{{ $env.EXPEDITEUR_EMAIL }}>",
         "toEmail": "={{ $('Résultat avec CRM').first().json.from_email }}",
         "subject": "={{ 'Re: ' + $('Résultat avec CRM').first().json.subject }}",
         "emailFormat": "text",
