@@ -1,0 +1,15 @@
+# Environnement virtuel Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Éditeur / système
+.vscode/
+.DS_Store
+Thumbs.db
