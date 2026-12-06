@@ -203,7 +203,7 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1540,
+        2860,
         0
       ]
     },
@@ -232,6 +232,154 @@
       "position": [
         1320,
         0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c77c9f9d-d9cb-4691-bde6-439501be417e",
+              "leftValue": "={{ $json.dry_run }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5781377c-6a2e-45ce-af97-c35f46b742e0",
+      "name": "Mode réel ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "abbc3996-ab72-4cdb-bc8f-951415e993e6",
+              "leftValue": "={{ $json.from_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "323c0faa-85d7-4088-a97f-9f5ed9e10055",
+      "name": "E-mail connu ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts/batch/upsert",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ inputs: [{ idProperty: 'email', id: $json.from_email, properties: { email: $json.from_email, firstname: (($json.analyse.nom_client || $json.from_name || '').trim()).split(' ')[0], lastname: (($json.analyse.nom_client || $json.from_name || '').trim()).split(' ').slice(1).join(' ') } }] }) }}",
+        "options": {}
+      },
+      "id": "e7faa94d-e322-41fe-a55c-cd0daa7db2bc",
+      "name": "HubSpot : contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        0
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "NE0LXu6cP7Egfbbf",
+          "name": "HubSpot - courtage"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prépare le ticket HubSpot à partir de l'analyse (API CRM v3).\n// Le contact a été créé ou mis à jour juste avant, s'il y avait un e-mail.\n\nconst r = $('Analyse IA').first().json;\nconst a = r.analyse;\nconst p = r.priorite;\nconst contactId = $json.results?.[0]?.id ?? null;\n\nconst CATEGORIES = {\n  garantie_panne: 'Garantie / panne',\n  non_conformite_annonce: \"Non-conformité à l'annonce\",\n  delai_livraison: 'Délai de livraison',\n  prix_financement: 'Prix / financement',\n  administratif: 'Administratif',\n  relation_client: 'Relation client',\n  autre: 'Autre',\n};\nconst categorie = CATEGORIES[a.categorie] || a.categorie;\nconst puces = (elements, vide) => (elements.length ? elements.map((e) => `- ${e}`).join('\\n') : `- ${vide}`);\n\nconst description = [\n  `Priorité ${p.code} (${p.libelle}) : réponse attendue sous ${p.delai_reponse_h} h`,\n  r.revue_humaine_requise ? 'ATTENTION : tentative de manipulation détectée, analyse à vérifier.' : null,\n  '',\n  `Catégorie : ${categorie}`,\n  `Urgence : ${a.urgence}`,\n  `Risque juridique : ${a.risque_juridique ? 'oui' : 'non'}`,\n  `Risque de réputation : ${a.risque_reputation ? 'oui' : 'non'}`,\n  '',\n  `Client : ${a.nom_client || r.from_name || 'non précisé'} <${r.from_email || 'sans e-mail'}>`,\n  `Véhicule : ${a.vehicule || 'non précisé'}`,\n  a.immatriculation ? `Immatriculation : ${a.immatriculation}` : null,\n  a.numero_dossier ? `Dossier : ${a.numero_dossier}` : null,\n  a.montant_en_jeu_eur ? `Montant en jeu : ${a.montant_en_jeu_eur} €` : null,\n  '',\n  `Résumé : ${a.resume}`,\n  '',\n  'Signaux relevés :',\n  puces(a.signaux || [], 'aucun'),\n  '',\n  'Règles métier appliquées :',\n  puces(r.regles_appliquees || [], 'aucune'),\n  '',\n  `--- Message d'origine (reçu le ${r.received_at}, source : ${r.source}, id : ${r.message_id}) ---`,\n  `Objet : ${r.subject}`,\n  '',\n  r.body,\n].filter((ligne) => ligne !== null).join('\\n'); // null : ligne sans objet, omise\n\nconst ticket = {\n  properties: {\n    subject: `[${p.code}] ${categorie} – ${a.vehicule || a.nom_client || r.subject}`.slice(0, 250),\n    content: description,\n    hs_pipeline: '0', // pipeline de support par défaut\n    hs_pipeline_stage: '1', // étape « Nouveau »\n    hs_ticket_priority: p.hubspot, // HIGH, MEDIUM ou LOW\n  },\n  // Association ticket → contact (type 16 défini par HubSpot)\n  associations: contactId\n    ? [{ to: { id: contactId }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 16 }] }]\n    : [],\n};\n\nreturn [{ json: { ticket, contact_id: contactId } }];\n"
+      },
+      "id": "c54f37a6-173b-4e0b-90e4-251efcbc3d87",
+      "name": "Préparer le ticket",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/tickets",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.ticket) }}",
+        "options": {}
+      },
+      "id": "5281991a-0d3d-41bf-aad9-6bbf2ac3300f",
+      "name": "HubSpot : ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        100
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "NE0LXu6cP7Egfbbf",
+          "name": "HubSpot - courtage"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ...$('Analyse IA').first().json, hubspot: { contact_id: $('Préparer le ticket').first().json.contact_id, ticket_id: $json.id } } }}",
+        "options": {}
+      },
+      "id": "8d580553-fbcc-4539-ba91-d67a8b2828d3",
+      "name": "Résultat avec CRM",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2640,
+        100
       ]
     }
   ],
@@ -317,6 +465,86 @@
       ]
     },
     "Analyse IA": {
+      "main": [
+        [
+          {
+            "node": "Mode réel ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mode réel ?": {
+      "main": [
+        [
+          {
+            "node": "E-mail connu ?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Répondre : résultat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-mail connu ?": {
+      "main": [
+        [
+          {
+            "node": "HubSpot : contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Préparer le ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot : contact": {
+      "main": [
+        [
+          {
+            "node": "Préparer le ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer le ticket": {
+      "main": [
+        [
+          {
+            "node": "HubSpot : ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot : ticket": {
+      "main": [
+        [
+          {
+            "node": "Résultat avec CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Résultat avec CRM": {
       "main": [
         [
           {
