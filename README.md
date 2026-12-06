@@ -221,3 +221,7 @@ python -m venv .venv
 ```
 
 Le déploiement sur un serveur est décrit dans [docs/deploiement.md](docs/deploiement.md).
+
+---
+
+**Auteur** : Martial GADJEU | Data & AI Engineer
