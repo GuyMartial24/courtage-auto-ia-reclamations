@@ -177,7 +177,9 @@ L'analyse est un **sous-workflow** appelé à la fois par le traitement de produ
 
 **Gestion des erreurs.** Les six workflows déclarent un même workflow d'erreur (*Error Trigger*) : toute exécution en échec envoie au responsable un e-mail avec le workflow, le nœud en cause, le message d'erreur, l'origine (réclamation, e-mail, planification) et un lien vers l'exécution. Les appels externes (LLM, HubSpot, envoi d'e-mails) sont relancés automatiquement trois fois avant d'être considérés en échec, et la démo affiche un message propre plutôt qu'une erreur technique. Testé avec une réclamation à l'adresse invalide, refusée par HubSpot : alerte reçue, aucun ticket ni e-mail partiel.
 
-![Alerte en cas d'erreur](docs/images/alerte-erreur.png)
+| Workflow d'erreur | E-mail reçu lors du test |
+|---|---|
+| ![Workflow d'erreur](docs/images/workflow-alerte-erreurs.png) | ![Alerte en cas d'erreur](docs/images/alerte-erreur.png) |
 
 **Une validation humaine robuste.** Le lien de validation est protégé par un jeton propre à chaque exécution. Il ouvre un formulaire plutôt que de valider directement : un antivirus de messagerie qui visite les liens automatiquement ne peut pas approuver à la place du responsable.
 
