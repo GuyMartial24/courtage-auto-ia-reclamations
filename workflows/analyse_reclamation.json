@@ -44,7 +44,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
       "typeVersion": 1,
       "position": [
-        240,
+        480,
         220
       ],
       "credentials": {
@@ -52,7 +52,10 @@
           "id": "",
           "name": "Mistral - courtage"
         }
-      }
+      },
+      "disabled": true,
+      "notes": "Alternative européenne (API Mistral, plan payant à l'usage). Pour l'utiliser : la brancher sur « Analyser la réclamation » à la place de Groq.",
+      "notesInFlow": true
     },
     {
       "parameters": {
@@ -68,6 +71,28 @@
         560,
         0
       ]
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "02e6e1e4-de24-4ce9-bfac-d1e9268dafb6",
+      "name": "Groq",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        240,
+        220
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "",
+          "name": "Groq - courtage"
+        }
+      }
     }
   ],
   "connections": {
@@ -82,23 +107,23 @@
         ]
       ]
     },
-    "Mistral": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "Analyser la réclamation",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Analyser la réclamation": {
       "main": [
         [
           {
             "node": "Résultat",
             "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analyser la réclamation",
+            "type": "ai_languageModel",
             "index": 0
           }
         ]
