@@ -326,7 +326,11 @@
           "id": "NE0LXu6cP7Egfbbf",
           "name": "HubSpot - courtage"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "notes": "Relance sans risque : l'upsert par e-mail est idempotent."
     },
     {
       "parameters": {
@@ -350,7 +354,9 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.ticket) }}",
-        "options": {}
+        "options": {
+          "timeout": 30000
+        }
       },
       "id": "5281991a-0d3d-41bf-aad9-6bbf2ac3300f",
       "name": "HubSpot : ticket",
@@ -365,7 +371,11 @@
           "id": "NE0LXu6cP7Egfbbf",
           "name": "HubSpot - courtage"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "notes": "Création non idempotente : si HubSpot crée le ticket mais que la réponse se perd, une relance crée un doublon (risque rare, délai d'attente porté à 30 s pour le limiter)."
     },
     {
       "parameters": {
@@ -464,7 +474,11 @@
           "id": "NrvHM2aOr4BvGGCX",
           "name": "Gmail SMTP - courtage"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notes": "Double envoi possible mais rare : si le serveur SMTP accepte le message sans le confirmer."
     },
     {
       "parameters": {
@@ -490,7 +504,11 @@
           "id": "NE0LXu6cP7Egfbbf",
           "name": "HubSpot - courtage"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "notes": "Relance sans risque : changement d'étape idempotent."
     },
     {
       "parameters": {
@@ -516,7 +534,11 @@
           "id": "NE0LXu6cP7Egfbbf",
           "name": "HubSpot - courtage"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "notes": "Relance sans risque : changement d'étape idempotent."
     },
     {
       "parameters": {
@@ -556,7 +578,11 @@
           "id": "NrvHM2aOr4BvGGCX",
           "name": "Gmail SMTP - courtage"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notes": "Un double envoi ne produirait qu'une demande de validation en double, avec le même lien."
     },
     {
       "parameters": {

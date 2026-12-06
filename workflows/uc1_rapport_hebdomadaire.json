@@ -144,7 +144,10 @@
           "id": "NrvHM2aOr4BvGGCX",
           "name": "Gmail SMTP - courtage"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     }
   ],
   "connections": {

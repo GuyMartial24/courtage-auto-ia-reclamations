@@ -44,7 +44,8 @@
       "position": [
         240,
         0
-      ]
+      ],
+      "notes": "Pas de relance, volontairement : si le tri échoue, une relance serait écartée comme doublon. L'échec est signalé par le workflow d'erreur du tri."
     }
   ],
   "connections": {
