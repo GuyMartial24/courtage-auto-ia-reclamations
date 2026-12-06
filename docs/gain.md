@@ -1,6 +1,6 @@
 # Gain de temps de l'automatisation
 
-Généré le 06/12/2026 à 20:19 par `scripts/estimer_gain.py`.
+Généré le 06/12/2026 à 20:20 par `scripts/estimer_gain.py`.
 
 ## 1. Temps mesuré avec l'automatisation
 
@@ -17,24 +17,24 @@ Durées relevées dans les données d'exécution de n8n, sur des réclamations t
 
 ## 2. Temps de traitement manuel
 
-Source : **hypothèse** (aucun chronométrage saisi).
+Source : **estimation** tirée de références publiques (section 6), en l'absence de chronométrage.
 
 | Étape manuelle | Minutes |
 |---|---|
-| Lire et qualifier (catégorie, urgence, risques) | 2.0 |
+| Lire et qualifier (catégorie, urgence, risques) | 3.0 |
 | Créer le contact et le ticket dans le CRM | 3.0 |
-| Rédiger la réponse | 6.0 |
-| Relire et envoyer | 1.0 |
-| **Total** | **12.0** |
+| Rédiger la réponse | 7.0 |
+| Relire et envoyer | 2.0 |
+| **Total** | **15.0** |
 
 ## 3. Gain estimé
 
 | | Par réclamation | Par mois |
 |---|---|---|
-| Temps manuel | 12.0 min | 40 h |
+| Temps manuel | 15.0 min | 50 h |
 | Temps humain avec l'automatisation | 2.4 min | 8 h |
-| **Temps gagné** | **9.6 min (80%)** | **32 h** |
-| **Valeur du temps gagné** | 4.80 € | **959 €** |
+| **Temps gagné** | **12.6 min (84%)** | **42 h** |
+| **Valeur du temps gagné** | 6.30 € | **1 259 €** |
 
 Hypothèses de volume et de coût : **200 réclamations par mois**, **30 € par heure** de conseiller (coût chargé). Elles sont à remplacer par les chiffres réels de l'entreprise : `python scripts/estimer_gain.py --volume 300 --cout-horaire 32`.
 
@@ -64,6 +64,18 @@ Coût de l'IA : nul avec l'offre gratuite de Groq ; avec une API payante (Mistra
 4. Relancer `python scripts/estimer_gain.py` : le rapport utilise alors la mesure au lieu de l'hypothèse.
 
 Idéalement, le chronométrage est fait par plusieurs conseillers de l'entreprise sur leurs propres réclamations : c'est la mesure qui servira de référence.
+
+## 6. Sources de l'estimation
+
+Repères publics utilisés pour estimer le temps manuel et le coût horaire. Ce sont surtout des blogs d'éditeurs de logiciels de service client : des ordres de grandeur, pas des études indépendantes.
+
+- [Zendesk, « Average handle time »](https://www.zendesk.com/in/blog/average-handle-time/) : environ 6 min de traitement moyen, tous canaux confondus.
+- [Intercom, « How to reduce handle time » (2026)](https://www.intercom.com/learning-center/improve-agent-productivity) : environ 6 min par ticket dans la plupart des secteurs.
+- [eDesk, « How to reduce average handle time »](https://www.edesk.com/blog/how-to-reduce-average-handle-time-ecommerce/) : 6 à 12 min pour l'e-mail et la messagerie en e-commerce.
+- [Umbrex, « Average Handle Time »](https://umbrex.com/resources/company-analysis/customer-service-support/average-handle-time/) : 15 à 30 min de travail cumulé par dossier standard, davantage pour un dossier complexe.
+- [Paylab, salaires du service client en France](https://www.paylab.com/fr/salaires/service-client?lang=fr) : salaire brut moyen d'environ 2 900 € par mois.
+
+Raisonnement : une réclamation demande plus qu'une simple question (qualification du risque, saisie du ticket, réponse prudente). L'estimation retient donc 15 min, entre la fourchette e-mail courante (6 à 12 min) et celle d'un dossier standard (15 à 30 min). Pour le coût : environ 2 900 € bruts mensuels, plus les cotisations patronales (de l'ordre de 40 %), sur environ 150 h payées par mois, donnent un peu plus de 25 € de l'heure ; en tenant compte du temps non productif (pauses, réunions, formation), 30 € par heure travaillée est un ordre de grandeur raisonnable.
 
 ## Limites
 

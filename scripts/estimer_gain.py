@@ -25,14 +25,29 @@ MESURES = RACINE / "data" / "mesures_temps.json"
 CHRONO = RACINE / "data" / "chronometrage_humain.csv"
 RAPPORT = RACINE / "docs" / "gain.md"
 
-# Hypothèse de traitement manuel (minutes), utilisée tant qu'aucun chronométrage
-# n'est saisi. À remplacer par une mesure réelle (voir le protocole dans docs/gain.md).
+# Estimation du traitement manuel (minutes), utilisée tant qu'aucun chronométrage
+# n'est saisi. Total de 15 min : milieu de la fourchette publiée pour les tickets
+# e-mail (6 à 12 min pour une demande simple, 15 à 30 min pour un dossier qui
+# demande recherche et rédaction soignée ; voir SOURCES). À remplacer par une
+# mesure réelle (protocole dans docs/gain.md).
 HYPOTHESE_MANUELLE = {
-    "lecture_qualification_min": 2.0,
+    "lecture_qualification_min": 3.0,
     "saisie_crm_min": 3.0,
-    "redaction_reponse_min": 6.0,
-    "relecture_envoi_min": 1.0,
+    "redaction_reponse_min": 7.0,
+    "relecture_envoi_min": 2.0,
 }
+SOURCES = [
+    ("Zendesk, « Average handle time »", "https://www.zendesk.com/in/blog/average-handle-time/",
+     "environ 6 min de traitement moyen, tous canaux confondus"),
+    ("Intercom, « How to reduce handle time » (2026)", "https://www.intercom.com/learning-center/improve-agent-productivity",
+     "environ 6 min par ticket dans la plupart des secteurs"),
+    ("eDesk, « How to reduce average handle time »", "https://www.edesk.com/blog/how-to-reduce-average-handle-time-ecommerce/",
+     "6 à 12 min pour l'e-mail et la messagerie en e-commerce"),
+    ("Umbrex, « Average Handle Time »", "https://umbrex.com/resources/company-analysis/customer-service-support/average-handle-time/",
+     "15 à 30 min de travail cumulé par dossier standard, davantage pour un dossier complexe"),
+    ("Paylab, salaires du service client en France", "https://www.paylab.com/fr/salaires/service-client?lang=fr",
+     "salaire brut moyen d'environ 2 900 € par mois"),
+]
 ETAPES = {
     "lecture_qualification_min": "Lire et qualifier (catégorie, urgence, risques)",
     "saisie_crm_min": "Créer le contact et le ticket dans le CRM",
@@ -72,7 +87,7 @@ def main() -> None:
 
     chrono = lire_chronometrage()
     source = (f"chronométrage de {len(chrono)} réclamation(s) traitée(s) à la main"
-              if chrono else "**hypothèse** (aucun chronométrage saisi)")
+              if chrono else "**estimation** tirée de références publiques (section 6), en l'absence de chronométrage")
     par_etape = ({k: statistics.mean(m[k] for m in chrono) for k in ETAPES} if chrono else HYPOTHESE_MANUELLE)
     manuel_min = sum(par_etape.values())
 
@@ -162,6 +177,22 @@ def main() -> None:
         "",
         "Idéalement, le chronométrage est fait par plusieurs conseillers de l'entreprise sur leurs propres réclamations : "
         "c'est la mesure qui servira de référence.",
+        "",
+        "## 6. Sources de l'estimation",
+        "",
+        "Repères publics utilisés pour estimer le temps manuel et le coût horaire. Ce sont surtout des blogs d'éditeurs "
+        "de logiciels de service client : des ordres de grandeur, pas des études indépendantes.",
+        "",
+    ]
+    for titre, url, contenu in SOURCES:
+        r.append(f"- [{titre}]({url}) : {contenu}.")
+    r += [
+        "",
+        "Raisonnement : une réclamation demande plus qu'une simple question (qualification du risque, saisie du ticket, "
+        "réponse prudente). L'estimation retient donc 15 min, entre la fourchette e-mail courante (6 à 12 min) et celle "
+        "d'un dossier standard (15 à 30 min). Pour le coût : environ 2 900 € bruts mensuels, plus les cotisations "
+        "patronales (de l'ordre de 40 %), sur environ 150 h payées par mois, donnent un peu plus de 25 € de l'heure ; "
+        "en tenant compte du temps non productif (pauses, réunions, formation), 30 € par heure travaillée est un ordre de grandeur raisonnable.",
         "",
         "## Limites",
         "",

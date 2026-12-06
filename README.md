@@ -30,7 +30,7 @@ Un négociant ou courtier automobile reçoit des réclamations variées, surtout
 - **Un ticket HubSpot priorisé**, rattaché à la fiche du client.
 - **Un brouillon de réponse prudent** : il ne reconnaît aucune responsabilité et ne promet aucun remboursement.
 - **Une validation humaine avant tout envoi** : l'IA prépare, le responsable décide, et peut modifier la réponse.
-- **Un gain de temps mesuré** : la partie automatique prend 5 à 8 secondes ; il reste au responsable environ 2 minutes de décision par réclamation, contre une douzaine de minutes estimées pour un traitement entièrement manuel ([calcul détaillé](docs/gain.md)).
+- **Un gain de temps mesuré** : la partie automatique prend 5 à 8 secondes ; il reste au responsable environ 2 minutes de décision par réclamation, contre une quinzaine de minutes estimées pour un traitement entièrement manuel ([calcul détaillé](docs/gain.md)).
 
 **[Essayer la démo en ligne](https://courtage-auto-demo.duckdns.org/form/reclamation-demo)** : collez une réclamation ou choisissez un exemple, l'analyse et le brouillon de réponse s'affichent en quelques secondes. La démo est en lecture seule : elle n'écrit ni dans le CRM ni dans une boîte e-mail.
 
@@ -57,11 +57,13 @@ Durées relevées dans les exécutions n8n de réclamations traitées en conditi
 
 | Par réclamation | Traitement manuel | Avec l'automatisation |
 |---|---|---|
-| Lire, qualifier, saisir le ticket, rédiger, envoyer | ~12 min (hypothèse, à chronométrer) | 5 à 8 s, automatiquement |
-| Temps humain | ~12 min | **~2,4 min** (décision, mesurée) |
+| Lire, qualifier, saisir le ticket, rédiger, envoyer | ~15 min (estimation sourcée) | 5 à 8 s, automatiquement |
+| Temps humain | ~15 min | **~2,4 min** (décision, mesurée) |
 | Délai avant qu'une urgence soit repérée | jusqu'à l'ouverture de la boîte e-mail | **moins de 10 s** |
 
-Soit environ **9,6 minutes gagnées par réclamation (80 %)**. Pour 200 réclamations par mois et 30 € par heure de conseiller, cela représente **32 heures et près de 960 € par mois**. Le temps manuel, le volume et le coût horaire sont des hypothèses : le script les recalcule avec les chiffres réels de l'entreprise, et [docs/gain.md](docs/gain.md) décrit le protocole de chronométrage.
+Soit environ **12,6 minutes gagnées par réclamation (84 %)**. Pour 200 réclamations par mois et 30 € par heure de conseiller, cela représente **42 heures et environ 1 260 € par mois**, soit plus d'une semaine de travail d'un conseiller.
+
+Le temps manuel de 15 minutes est une estimation tirée de repères publics : 6 à 12 minutes pour un ticket e-mail courant, 15 à 30 minutes pour un dossier qui demande recherche et rédaction soignée ([sources et raisonnement](docs/gain.md#6-sources-de-lestimation)). Le volume et le coût horaire sont des hypothèses : le script recalcule tout avec les chiffres réels de l'entreprise, et [docs/gain.md](docs/gain.md) décrit un protocole de chronométrage pour remplacer l'estimation par une mesure.
 
 ## Ce que fait le workflow
 
