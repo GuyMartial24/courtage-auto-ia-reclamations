@@ -32,9 +32,11 @@ Analyse en 1,5 à 3 secondes par réclamation (aller-retour complet). Les limite
 7. **HubSpot** : le contact est créé ou mis à jour, puis un ticket priorisé est créé avec l'analyse complète, le brouillon et le message d'origine.
 8. **Validation humaine** : le responsable reçoit un e-mail récapitulatif et ouvre un formulaire pour envoyer la réponse, la modifier avant envoi, ou traiter lui-même. Le ticket change d'étape selon la décision. Sans décision sous 48 h, rien n'est envoyé.
 
-| E-mail de validation reçu par le responsable | Réponse reçue par le client, après modification dans le formulaire |
+Un cas réel de bout en bout : un client écrit à la boîte des réclamations, le responsable reçoit l'e-mail de validation, corrige une phrase du brouillon dans le formulaire (l'engagement sur une « inspection complète » devient « un diagnostic pourra être planifié »), et c'est sa version qui part au client.
+
+| 1. E-mail de validation reçu par le responsable | 2. Réclamation et réponse envoyée, dans la boîte du client |
 |---|---|
-| ![E-mail de validation](docs/images/email-validation.png) | ![Réponse au client](docs/images/reponse-client.png) |
+| ![E-mail de validation](docs/images/email-validation.png) | ![Échange complet](docs/images/echange-complet.png) |
 
 ## Architecture
 
