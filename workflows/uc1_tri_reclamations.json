@@ -1,0 +1,97 @@
+{
+  "name": "UC1 – Tri des réclamations",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reclamation-auto",
+        "options": {}
+      },
+      "id": "89c5dcac-aa13-407a-87b3-50af7850b3a5",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "bf32b704-0851-47b9-a5e1-4c486a41e826"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bc66daff-135f-48e9-869b-1ef8917bf65e",
+              "name": "message_id",
+              "value": "={{ ($json.body.message_id ?? '').toString().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "0a122bf9-e794-43ee-9bd3-93b15fa80ecf",
+              "name": "source",
+              "value": "webhook",
+              "type": "string"
+            },
+            {
+              "id": "001c7337-4b2d-4608-8c26-20ed1d670a42",
+              "name": "from_email",
+              "value": "={{ ($json.body.from_email ?? '').toLowerCase().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "18795cdc-cc78-402c-b2e5-e43a065262e5",
+              "name": "from_name",
+              "value": "={{ ($json.body.from_name ?? '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "4ea57e5a-74fc-4da7-9648-873e5eacd97d",
+              "name": "subject",
+              "value": "={{ ($json.body.subject ?? '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "6ff7d719-1f6c-44b3-87b1-21a8b91917ef",
+              "name": "body",
+              "value": "={{ ($json.body.body ?? '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "a59647b8-9c55-4c4e-be44-c87c49162d55",
+              "name": "received_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "1899f12a-73a8-461f-90bd-9cbad661ed86",
+              "name": "dry_run",
+              "value": "={{ $json.body.dry_run === true || $json.body.dry_run === 'true' }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3c7e1687-35cb-4430-9796-7d6795b2ea5c",
+      "name": "Normaliser",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 0]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normaliser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
