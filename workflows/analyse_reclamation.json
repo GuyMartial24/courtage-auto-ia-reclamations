@@ -136,14 +136,12 @@
     },
     {
       "parameters": {
-        "mode": "raw",
-        "jsonOutput": "={{ { ...$('Règles métier').first().json, brouillon_reponse: ($json.text || '').trim() } }}",
-        "options": {}
+        "jsCode": "// Relecture déterministe du brouillon rédigé par le modèle.\n// Le genre du client est inconnu : les tournures accordées que le modèle\n// produit malgré la consigne sont remplacées par des formulations neutres.\n\n// Fin de mot compatible avec les lettres accentuées (\\b ne les reconnaît pas)\nconst FIN = '(?![\\\\p{L}])';\nconst REMPLACEMENTS = [\n  [`soyez (?:r?assur|certain)(?:é|e)e?s?${FIN}`, 'nous vous assurons'],\n  [`vous tiendr(ons|a|ai) inform(?:é|e)e?s?${FIN}`, (m, t) => `vous tiendr${t} au courant`],\n  [`vous serez inform(?:é|e)e?s?${FIN}`, 'nous vous informerons'],\n].map(([motif, remplacement]) => [new RegExp(motif, 'giu'), remplacement]);\n\n// Conserve la majuscule d'un début de phrase\nconst casse = (original, nouveau) =>\n  original[0] === original[0].toUpperCase() ? nouveau[0].toUpperCase() + nouveau.slice(1) : nouveau;\n\nconst corriger = (texte) => {\n  const corrections = [];\n  let resultat = texte;\n  for (const [motif, remplacement] of REMPLACEMENTS) {\n    resultat = resultat.replace(motif, (...args) => {\n      const brut = typeof remplacement === 'function' ? remplacement(...args) : remplacement;\n      const nouveau = casse(args[0], brut);\n      corrections.push(`« ${args[0]} » → « ${nouveau} »`);\n      return nouveau;\n    });\n  }\n  return { resultat, corrections };\n};\n\nconst base = $('Règles métier').first().json;\nconst { resultat, corrections } = corriger(($json.text || '').trim());\n\nreturn [{\n  json: {\n    ...base,\n    brouillon_reponse: resultat,\n    brouillon_corrections: corrections, // traçabilité : ce que la relecture a changé\n  },\n}];\n"
       },
       "id": "607aa0c6-2a86-4bf0-b54c-c7f9b127b4eb",
-      "name": "Résultat",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "name": "Relecture du brouillon",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         1000,
         0
@@ -210,7 +208,7 @@
       "main": [
         [
           {
-            "node": "Résultat",
+            "node": "Relecture du brouillon",
             "type": "main",
             "index": 0
           }
