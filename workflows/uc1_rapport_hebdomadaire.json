@@ -1,0 +1,222 @@
+{
+  "name": "UC1 – Rapport hebdomadaire",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "0d54604a-a9b2-4106-920f-99f7bd081083",
+      "name": "Chaque lundi à 8 h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/tickets/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ filterGroups: [{ filters: [ { propertyName: 'hs_pipeline', operator: 'EQ', value: '0' }, { propertyName: 'createdate', operator: 'GTE', value: String($now.minus({ days: 7 }).toMillis()) } ] }], properties: ['subject', 'content', 'createdate', 'hs_pipeline_stage', 'hs_ticket_priority'], limit: 100 }) }}",
+        "options": {}
+      },
+      "id": "7800d287-daff-4f88-8fa8-0e2c50d9cba7",
+      "name": "HubSpot : tickets de la semaine",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "NE0LXu6cP7Egfbbf",
+          "name": "HubSpot - courtage"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Statistiques de la semaine, calculées à partir des tickets créés par le\n// workflow de tri. Les valeurs sont relues dans la description du ticket\n// (« Catégorie : … », « Risque juridique : oui », « Résumé : … »).\n\nconst champ = (texte, libelle) => {\n  const ligne = (texte || '').split('\\n').find((l) => l.startsWith(`${libelle} : `));\n  return ligne ? ligne.slice(libelle.length + 3).trim() : '';\n};\nconst compter = (valeurs) => valeurs.reduce((acc, v) => ({ ...acc, [v]: (acc[v] || 0) + 1 }), {});\nconst ETAPES = { '1': 'Nouveau', '2': 'Réponse envoyée', '3': 'Repris par un conseiller', '4': 'Fermé' };\n\nconst tickets = ($json.results || [])\n  .map((t) => ({ id: t.id, ...t.properties }))\n  .filter((t) => /^\\[P[1-4]\\]/.test(t.subject || ''))\n  .map((t) => ({\n    id: t.id,\n    priorite: t.subject.slice(1, 3),\n    categorie: champ(t.content, 'Catégorie') || 'Non précisée',\n    juridique: champ(t.content, 'Risque juridique') === 'oui',\n    reputation: champ(t.content, 'Risque de réputation') === 'oui',\n    commercial: champ(t.content, 'Risque commercial') === 'oui',\n    resume: champ(t.content, 'Résumé'),\n    etape: ETAPES[t.hs_pipeline_stage] || t.hs_pipeline_stage,\n  }));\n\nconst parCategorie = Object.entries(compter(tickets.map((t) => t.categorie))).sort((a, b) => b[1] - a[1]);\nconst stats = {\n  periode_debut: $now.minus({ days: 7 }).toFormat('dd/MM/yyyy'),\n  periode_fin: $now.toFormat('dd/MM/yyyy'),\n  total: tickets.length,\n  par_categorie: parCategorie,\n  par_priorite: compter(tickets.map((t) => t.priorite)),\n  par_etape: compter(tickets.map((t) => t.etape)),\n  risques: {\n    juridique: tickets.filter((t) => t.juridique).length,\n    reputation: tickets.filter((t) => t.reputation).length,\n    commercial: tickets.filter((t) => t.commercial).length,\n  },\n};\n\n// Données transmises au modèle : uniquement catégories et résumés,\n// sans nom ni adresse de client (minimisation des données)\nconst resumes = parCategorie.map(([categorie, n]) =>\n  `${categorie} (${n}) :\\n` + tickets.filter((t) => t.categorie === categorie && t.resume)\n    .map((t) => `- [${t.priorite}] ${t.resume}`).join('\\n')).join('\\n\\n');\n\nreturn [{ json: { stats, resumes } }];\n"
+      },
+      "id": "56ebfaab-85c5-48ae-bc28-9181868d1ec7",
+      "name": "Statistiques de la semaine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu es responsable qualité du service client d'un négociant en véhicules d'occasion. Voici les réclamations de la semaine, regroupées par catégorie, avec leurs résumés générés automatiquement.\n\nRédige en français une analyse courte (150 à 250 mots) avec exactement ces deux sections :\n\n## Dysfonctionnements récurrents\n- une puce par problème qui revient (au moins deux réclamations, ou un même thème), avec le nombre de cas concernés ; s'il n'y en a pas, écris-le simplement.\n\n## Actions correctives proposées\n- 3 à 5 puces : des actions concrètes, chacune reliée à un dysfonctionnement ci-dessus.\n\nRègles :\n- n'utilise que les données ci-dessous : n'invente ni chiffre, ni cause, ni fait ;\n- formule les causes comme des hypothèses à vérifier ;\n- ne cite aucun nom de client ;\n- utilise uniquement des titres « ## » et des puces « - ».\n\nChiffres de la semaine : {{ JSON.stringify($json.stats) }}\n\nRésumés par catégorie :\n{{ $json.resumes || 'Aucune réclamation cette semaine.' }}"
+      },
+      "id": "d5d58220-2a6d-46a7-b307-9d394af0992f",
+      "name": "Analyser les récurrences",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        660,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "d60c662f-e52b-49a6-8e6f-734626d3e651",
+      "name": "Groq",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        660,
+        220
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "UAS8Vms6xEtJtdf8",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Mise en page du rapport hebdomadaire : chiffres calculés (déterministes)\n// puis analyse rédigée par le modèle, clairement présentée comme une proposition.\n\nconst { stats } = $('Statistiques de la semaine').first().json;\nconst analyse = ($json.text || '').trim();\n\nconst echapper = (v) => String(v ?? '')\n  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')\n  .replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\nconst td = 'padding:6px 10px;border-bottom:1px solid #e7e5e4';\nconst tableau = (lignes) => `<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:6px 0 14px\">${lignes\n  .map(([k, v]) => `<tr><td style=\"${td};color:#57534e\">${echapper(k)}</td><td style=\"${td};text-align:right\"><strong>${v}</strong></td></tr>`).join('')}</table>`;\nconst part = (n) => (stats.total ? ` (${Math.round((n / stats.total) * 100)} %)` : '');\n\n// Le texte du modèle est échappé, puis mis en forme : titres « ## », puces « - »\nconst blocs = [];\nlet liste = [];\nconst fermerListe = () => {\n  if (liste.length) blocs.push(`<ul style=\"margin:4px 0 8px;padding-left:20px\">${liste.join('')}</ul>`);\n  liste = [];\n};\nfor (const brut of echapper(analyse).split('\\n')) {\n  const l = brut.trim().replace(/\\*\\*(.+?)\\*\\*/g, '<strong>$1</strong>');\n  if (/^[-*] /.test(l)) { liste.push(`<li>${l.slice(2)}</li>`); continue; }\n  fermerListe();\n  if (l.startsWith('## ')) blocs.push(`<h3 style=\"font-size:15px;margin:16px 0 4px\">${l.slice(3)}</h3>`);\n  else if (l) blocs.push(`<p style=\"margin:6px 0\">${l}</p>`);\n}\nfermerListe();\nconst analyseHtml = blocs.join('\\n');\n\nconst html = `<!DOCTYPE html><html lang=\"fr\"><body style=\"margin:0;padding:24px;background:#f5f5f4;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1c1917\">\n<table role=\"presentation\" width=\"100%\"><tr><td align=\"center\">\n<table role=\"presentation\" width=\"680\" style=\"max-width:680px;background:#fff;border-radius:10px;text-align:left\"><tr><td style=\"padding:24px 28px\">\n<h1 style=\"font-size:19px;margin:0\">Rapport hebdomadaire des réclamations</h1>\n<p style=\"margin:2px 0 18px;color:#57534e\">Du ${stats.periode_debut} au ${stats.periode_fin} · ${stats.total} réclamation${stats.total > 1 ? 's' : ''}</p>\n<h2 style=\"font-size:16px;margin:0\">Chiffres de la semaine</h2>\n<table role=\"presentation\" width=\"100%\"><tr><td valign=\"top\">\n<p style=\"margin:10px 0 0;color:#57534e\">Par catégorie</p>\n${tableau(stats.par_categorie.map(([k, n]) => [k, n + part(n)]))}\n</td><td valign=\"top\">\n<p style=\"margin:10px 0 0;color:#57534e\">Risques détectés</p>\n${tableau([['Juridique', stats.risques.juridique + part(stats.risques.juridique)], ['Réputation', stats.risques.reputation + part(stats.risques.reputation)], ['Commercial', stats.risques.commercial + part(stats.risques.commercial)]])}\n<p style=\"margin:0;color:#57534e\">Par priorité</p>\n${tableau(['P1', 'P2', 'P3', 'P4'].map((p) => [p, stats.par_priorite[p] || 0]))}\n</td></tr></table>\n<p style=\"margin:0;color:#57534e\">Suivi : ${Object.entries(stats.par_etape).map(([k, n]) => `${echapper(k)} ${n}`).join(' · ') || 'aucun ticket'}</p>\n<h2 style=\"font-size:16px;margin:22px 0 0\">Dysfonctionnements récurrents et actions proposées</h2>\n<p style=\"margin:4px 0 8px;color:#78716c;font-size:12px\">Analyse rédigée par l'IA à partir des résumés des réclamations : une base de discussion, à valider par le responsable qualité.</p>\n${analyseHtml || '<p>Analyse indisponible cette semaine.</p>'}\n</td></tr></table></td></tr></table></body></html>`;\n\nreturn [{ json: { html, sujet: `Rapport hebdomadaire des réclamations : ${stats.total} cette semaine (${stats.periode_debut} - ${stats.periode_fin})` } }];\n"
+      },
+      "id": "dd45264d-386d-4f15-bd27-118b3f43084e",
+      "name": "Mise en page du rapport",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "=Service client (démo) <{{ $env.EXPEDITEUR_EMAIL }}>",
+        "toEmail": "={{ $env.VALIDATEUR_EMAIL }}",
+        "subject": "={{ $json.sujet }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "2a978993-95ce-440d-a031-aee519bc9698",
+      "name": "Envoyer le rapport",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1120,
+        0
+      ],
+      "webhookId": "b08f3dc4-f6a6-4ada-976c-e7862fa04d83",
+      "credentials": {
+        "smtp": {
+          "id": "NrvHM2aOr4BvGGCX",
+          "name": "Gmail SMTP - courtage"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Chaque lundi à 8 h": {
+      "main": [
+        [
+          {
+            "node": "HubSpot : tickets de la semaine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot : tickets de la semaine": {
+      "main": [
+        [
+          {
+            "node": "Statistiques de la semaine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Statistiques de la semaine": {
+      "main": [
+        [
+          {
+            "node": "Analyser les récurrences",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analyser les récurrences",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyser les récurrences": {
+      "main": [
+        [
+          {
+            "node": "Mise en page du rapport",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mise en page du rapport": {
+      "main": [
+        [
+          {
+            "node": "Envoyer le rapport",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

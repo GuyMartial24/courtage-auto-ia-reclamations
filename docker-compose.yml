@@ -55,6 +55,8 @@ services:
       EXPEDITEUR_EMAIL: ${EXPEDITEUR_EMAIL:-}
       VALIDATEUR_EMAIL: ${VALIDATEUR_EMAIL:-}
       RECLAMATIONS_EMAIL: ${RECLAMATIONS_EMAIL:-}
+      # Début de l'URL d'un ticket HubSpot (liens dans les alertes), propre au compte
+      HUBSPOT_URL_TICKETS: ${HUBSPOT_URL_TICKETS:-}
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       # Fuseau horaire : sans ça, n8n planifie à l'heure de New York
       GENERIC_TIMEZONE: Europe/Paris
