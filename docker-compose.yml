@@ -1,0 +1,71 @@
+# Courtage Auto - tri IA des réclamations : n8n + PostgreSQL
+#
+# Le même fichier sert en local (Docker Desktop) et sur le VPS.
+# Tout ce qui change d'une machine à l'autre est dans le fichier .env
+# (modèle : .env.example).
+#
+# Lancer :   docker compose up -d
+# Arrêter :  docker compose down        (les données sont conservées)
+
+services:
+  # ----- Base de données de n8n (workflows, identifiants, exécutions) -----
+  postgres:
+    image: postgres:17.11-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: n8n
+      TZ: Europe/Paris
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # Pas de port publié : seul n8n accède à la base, par le réseau interne de Docker
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d n8n"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 512m
+
+  # ----- n8n -----
+  n8n:
+    image: n8nio/n8n:2.47.3
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Connexion à la base « n8n »
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: ${POSTGRES_USER}
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
+      # Clé qui chiffre les identifiants enregistrés dans n8n (Mistral, HubSpot, Gmail).
+      # Si elle est perdue, tous les identifiants devront être ressaisis.
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      # Adresse publique utilisée dans les URL de webhooks, de formulaires
+      # et dans les liens de validation envoyés par e-mail
+      WEBHOOK_URL: ${WEBHOOK_URL:-http://localhost:5679/}
+      # Nombre de reverse proxies devant n8n (1 sur le VPS : Caddy)
+      N8N_PROXY_HOPS: ${N8N_PROXY_HOPS:-0}
+      # Fuseau horaire : sans ça, n8n planifie à l'heure de New York
+      GENERIC_TIMEZONE: Europe/Paris
+      TZ: Europe/Paris
+      # Pas d'envoi de statistiques d'usage à n8n
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+    ports:
+      # Port 5679 sur la machine (5678 est pris par un autre projet), 5678 dans le conteneur.
+      # En local : 127.0.0.1, joignable uniquement depuis le PC.
+      # Sur le VPS : IP privée, joignable par le Caddy de k3s et par tunnel SSH,
+      # jamais directement depuis Internet (port fermé dans le pare-feu du cloud).
+      - "${N8N_BIND_IP:-127.0.0.1}:5679:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    mem_limit: 1g
+
+volumes:
+  postgres_data:
+  n8n_data:
