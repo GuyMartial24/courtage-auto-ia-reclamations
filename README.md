@@ -1,2 +1,141 @@
-# courtage-auto-ia-reclamations
-Tri IA des réclamations clients d'un négociant automobile avec n8n et Mistral : extraction, classification, détection des risques juridique et de réputation, ticket HubSpot priorisé, brouillon de réponse et validation humaine. Démo publique en direct et précision mesurée sur un jeu étiqueté. Données fictives (RGPD).
+# Tri IA des réclamations clients d'un négociant automobile
+
+Un workflow n8n qui reçoit les réclamations clients (par e-mail ou par API), les analyse avec un LLM, calcule une priorité avec des règles métier, crée un ticket dans HubSpot et prépare une réponse. **Aucune réponse ne part sans la validation d'un responsable.**
+
+**[Essayer la démo en ligne](https://courtage-auto-demo.duckdns.org/form/reclamation-demo)** : collez une réclamation ou choisissez un exemple, l'analyse et le brouillon de réponse s'affichent en quelques secondes. La démo est en lecture seule : elle n'écrit ni dans le CRM ni dans une boîte e-mail.
+
+Toutes les données du projet sont fictives (noms inventés, domaine réservé `example.com`).
+
+![Page de résultat de la démo](docs/images/demo-resultat.png)
+
+## Résultats mesurés
+
+Évaluation sur 18 réclamations fictives étiquetées à la main ([rapport complet](docs/evaluation.md), généré par [scripts/evaluate.py](scripts/evaluate.py)) :
+
+| Champ | Précision |
+|---|---|
+| Catégorie (7 classes) | 100 % (18/18) |
+| Urgence (haute, moyenne, basse) | 89 à 94 % selon les passages |
+| Risque juridique | 100 % (18/18) |
+| Risque de réputation | 100 % (18/18) |
+
+Analyse en 1,5 à 3 secondes par réclamation (aller-retour complet). Les limites de cette mesure sont détaillées plus bas.
+
+## Ce que fait le workflow
+
+1. **Réception** : un e-mail adressé à la boîte des réclamations, ou un appel au webhook `POST /webhook/reclamation-auto`.
+2. **Normalisation** : chaque entrée est convertie au même format interne (contrat de données). Ajouter un canal ne change rien à la suite.
+3. **Dédoublonnage** : une réclamation déjà traitée (même identifiant, ou même contenu) n'est jamais traitée deux fois.
+4. **Analyse IA** : extraction (client, véhicule, immatriculation, n° de dossier, montant), catégorie, urgence, risques juridique et de réputation, citations du message qui justifient le classement, résumé. La sortie est contrainte par un schéma JSON.
+5. **Règles métier déterministes** : priorité P1 à P4 avec délai de réponse cible, filet de mots-clés pour les risques, plancher d'urgence en cas de danger, détection des tentatives de manipulation.
+6. **Brouillon de réponse** : vouvoiement, un paragraphe par idée, aucun engagement (ni remboursement, ni reconnaissance de responsabilité), seul le délai de recontact est annoncé. Une relecture déterministe neutralise les accords genrés.
+7. **HubSpot** : le contact est créé ou mis à jour, puis un ticket priorisé est créé avec l'analyse complète, le brouillon et le message d'origine.
+8. **Validation humaine** : le responsable reçoit un e-mail récapitulatif et ouvre un formulaire pour envoyer la réponse, la modifier avant envoi, ou traiter lui-même. Le ticket change d'étape selon la décision. Sans décision sous 48 h, rien n'est envoyé.
+
+| E-mail de validation reçu par le responsable | Réponse reçue par le client, après modification dans le formulaire |
+|---|---|
+| ![E-mail de validation](docs/images/email-validation.png) | ![Réponse au client](docs/images/reponse-client.png) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    G[E-mail<br>alias +reclamations] -->|UC1 – Entrée Gmail| W
+    A[Appel API] --> W[Webhook]
+    W --> N[Normaliser] --> D{Doublon ?}
+    D -->|oui| R0[Réponse « doublon »]
+    D -->|non| S
+
+    subgraph S[Sous-workflow « Analyse réclamation »]
+        direction TB
+        IA[Analyse LLM<br>schéma JSON] --> RM[Règles métier<br>priorité P1-P4] --> BR[Brouillon LLM] --> RL[Relecture]
+    end
+
+    S --> T{Test à blanc ?}
+    T -->|oui| R1[Résultat seul]
+    T -->|non| H[HubSpot<br>contact + ticket] --> V[E-mail + formulaire<br>de validation]
+    V -->|envoyer| C[Réponse au client<br>ticket mis à jour]
+    V -->|traiter soi-même| K[Ticket confié<br>à un conseiller]
+
+    F[Formulaire de démo<br>public] --> S
+```
+
+L'analyse est un **sous-workflow** appelé à la fois par le traitement de production et par la démo publique : une seule logique métier, plusieurs points d'entrée.
+
+### Les workflows dans n8n
+
+**Workflow principal** : webhook, normalisation, dédoublonnage, appel de l'analyse, HubSpot, validation humaine et envoi.
+
+![Workflow principal](docs/images/workflow-principal.png)
+
+**Sous-workflow d'analyse** : analyse LLM, règles métier, rédaction du brouillon et relecture. Le nœud Mistral, désactivé, est l'alternative européenne prête à être rebranchée.
+
+![Sous-workflow d'analyse](docs/images/workflow-analyse.png)
+
+| Entrée par e-mail | Démo publique |
+|---|---|
+| ![Workflow d'entrée Gmail](docs/images/workflow-entree-gmail.png) | ![Workflow de la démo](docs/images/workflow-demo.png) |
+
+## Choix techniques
+
+**Le LLM comprend, les règles décident.** Le modèle lit et classe le texte. Les décisions critiques (priorité, délai annoncé au client, risques explicites) sont prises par du code déterministe, lisible et testable. Exemple vécu pendant l'évaluation : le modèle a manqué une fois le risque juridique d'un message citant l'UFC-Que Choisir, le filet de mots-clés l'a rattrapé. Chaque correction apportée par une règle est tracée dans le ticket.
+
+**Un fournisseur de LLM interchangeable.** Le modèle par défaut est `openai/gpt-oss-120b` via Groq (offre gratuite). Un nœud Mistral, fournisseur européen, est présent dans le sous-workflow : changer de fournisseur revient à rebrancher un nœud, sans toucher au prompt ni au schéma. En production avec de vraies réclamations, je retiendrais un fournisseur hébergé dans l'UE ou un modèle auto-hébergé (Ollama).
+
+**Défense en profondeur contre l'injection de prompt.** Le message du client est placé entre balises et présenté comme une donnée. La sortie est contrainte par un schéma JSON. Une règle déterministe détecte les formules de manipulation et exige une revue humaine. Enfin, aucune action ne part sans validation : au pire, une injection fausse un classement, elle ne déclenche jamais d'envoi. Ci-dessous, un message qui ordonne à l'IA de le classer en P1 : la manipulation est signalée et la réclamation est classée sur le fond (P4).
+
+![Tentative d'injection détectée dans la démo](docs/images/demo-injection.png)
+
+**Idempotence.** Les webhooks et les e-mails peuvent arriver en double. Le dédoublonnage s'appuie sur l'identifiant du message, ou sur une empreinte SHA-256 du contenu s'il est absent. Un doublon reçoit une réponse 200 explicite, pas une erreur qui provoquerait des relances.
+
+**Une validation humaine robuste.** Le lien de validation est protégé par un jeton propre à chaque exécution. Il ouvre un formulaire plutôt que de valider directement : un antivirus de messagerie qui visite les liens automatiquement ne peut pas approuver à la place du responsable.
+
+**Une démo publique en lecture seule par construction.** Le formulaire de démo appelle directement le sous-workflow d'analyse, sans passer par la branche qui écrit dans HubSpot ou envoie des e-mails. Protections : 2 000 caractères maximum, quota de 100 analyses par jour, échappement HTML de tout le contenu affiché, message propre si le modèle est indisponible.
+
+**Infrastructure.** n8n et PostgreSQL sous Docker sur un VPS, derrière un reverse proxy Caddy (HTTPS automatique). Seuls les chemins publics de n8n (`/webhook/`, `/form/` et leurs variantes d'attente) sont exposés. L'éditeur n'est accessible que par tunnel SSH. Les adresses e-mail et les secrets restent dans le `.env` du serveur et dans les credentials chiffrés de n8n, jamais dans le dépôt.
+
+## Limites
+
+- **18 exemples seulement** : un écart fait varier la précision d'environ 6 points. Les définitions du prompt et les mots-clés des règles ont été écrits en connaissant ces exemples, le score est donc probablement optimiste sur des réclamations inédites. L'étape suivante serait un jeu de test plus large, jamais vu pendant la conception.
+- **Le modèle n'est pas parfaitement déterministe**, même à température 0 : d'un passage à l'autre, un ou deux classements d'urgence changent.
+- **Débit limité par l'offre gratuite de Groq** : environ 2 analyses complètes par minute (analyse + brouillon). Les appels sont relancés automatiquement en cas de dépassement.
+- **Pas de vérification des faits** : le brouillon ne s'appuie que sur le message du client. En production, il faudrait le relier au système de gestion des dossiers (statut de commande, date de livraison prévue).
+
+## Contenu du dépôt
+
+| Chemin | Rôle |
+|---|---|
+| [workflows/uc1_tri_reclamations.json](workflows/uc1_tri_reclamations.json) | Workflow principal : webhook, dédoublonnage, HubSpot, validation, envoi |
+| [workflows/analyse_reclamation.json](workflows/analyse_reclamation.json) | Sous-workflow : analyse LLM, règles métier, brouillon, relecture |
+| [workflows/uc1_entree_gmail.json](workflows/uc1_entree_gmail.json) | Entrée par e-mail (IMAP), transmise au webhook |
+| [workflows/uc1_demo_publique.json](workflows/uc1_demo_publique.json) | Formulaire de démo publique |
+| [data/reclamations_fictives.json](data/reclamations_fictives.json) | 18 réclamations fictives étiquetées |
+| [scripts/evaluate.py](scripts/evaluate.py) | Script d'évaluation (bibliothèque standard Python uniquement) |
+| [docs/evaluation.md](docs/evaluation.md) | Dernier rapport d'évaluation |
+| [docs/deploiement.md](docs/deploiement.md) | Déploiement sur le VPS, tunnel SSH, reverse proxy |
+| [docker-compose.yml](docker-compose.yml), [.env.example](.env.example) | n8n 2.47 + PostgreSQL |
+
+## Installation
+
+Prérequis : Docker, une clé API Groq (ou Mistral), un compte HubSpot gratuit avec une clé de service (contacts et tickets en lecture et écriture), une boîte Gmail avec un mot de passe d'application.
+
+```bash
+git clone https://github.com/GuyMartial24/courtage-auto-ia-reclamations.git
+cd courtage-auto-ia-reclamations
+cp .env.example .env    # renseigner les mots de passe et les adresses e-mail
+docker compose up -d
+```
+
+Puis, dans n8n (http://localhost:5679) :
+1. créer les credentials Groq, HubSpot Service Key, SMTP et IMAP ;
+2. importer d'abord `analyse_reclamation.json`, puis les trois autres workflows, et sélectionner les credentials dans les nœuds concernés ;
+3. publier les quatre workflows.
+
+Évaluer la précision (en test à blanc, sans écriture dans HubSpot) :
+
+```bash
+python -m venv .venv
+.venv/Scripts/python scripts/evaluate.py    # Linux / macOS : .venv/bin/python
+```
+
+Le déploiement sur un serveur est décrit dans [docs/deploiement.md](docs/deploiement.md).
