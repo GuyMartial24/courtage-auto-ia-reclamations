@@ -27,7 +27,7 @@ Un négociant ou courtier automobile reçoit des réclamations variées, surtout
 
 ### Ce que le projet apporte
 
-- **Un tri automatique dès l'arrivée** de chaque réclamation : catégorie, urgence, risque juridique et risque pour la réputation.
+- **Un tri automatique dès l'arrivée** de chaque réclamation : catégorie, urgence et trois risques : juridique, pour la réputation, commercial (annulation, remboursement, geste commercial).
 - **Une priorisation par des règles explicites**, en plus du LLM : un mot comme « avocat » ou « DGCCRF » active le risque juridique et fait monter la priorité, même si le modèle s'est trompé.
 - **Un ticket HubSpot priorisé**, rattaché à la fiche du client.
 - **Un brouillon de réponse prudent** : il ne reconnaît aucune responsabilité et ne promet aucun remboursement.
@@ -50,8 +50,9 @@ Toutes les données du projet sont fictives (noms inventés, domaine réservé `
 | Urgence (haute, moyenne, basse) | 89 à 94 % selon les passages |
 | Risque juridique | 100 % (18/18) |
 | Risque de réputation | 100 % (18/18) |
+| Risque commercial | 100 % (18/18) |
 
-Durées par réclamation : **1,5 à 3 s pour l'analyse seule** (évaluation en test à blanc, aller-retour complet du webhook) et **3,8 à 5,3 s pour l'analyse suivie du brouillon de réponse** (chaîne complète, relevée dans les exécutions n8n). Les limites de ces mesures sont détaillées plus bas.
+Durée par réclamation : **2,6 à 6,1 s, médiane 5,2 s**, pour l'analyse suivie du brouillon de réponse (évaluation en test à blanc, aller-retour complet du webhook). Les limites de ces mesures sont détaillées plus bas.
 
 ### Gain de temps
 
@@ -72,7 +73,7 @@ Le temps manuel de 15 minutes est une estimation tirée de repères publics : 6 
 1. **Réception** : un e-mail adressé à la boîte des réclamations, ou un appel au webhook `POST /webhook/reclamation-auto`.
 2. **Normalisation** : chaque entrée est convertie au même format interne (contrat de données). Ajouter un canal ne change rien à la suite.
 3. **Dédoublonnage** : une réclamation déjà traitée (même identifiant, ou même contenu) n'est jamais traitée deux fois.
-4. **Analyse IA** : extraction (client, véhicule, immatriculation, n° de dossier, montant), catégorie, urgence, risques juridique et de réputation, citations du message qui justifient le classement, résumé. La sortie est contrainte par un schéma JSON.
+4. **Analyse IA** : extraction (client, véhicule, immatriculation, n° de dossier, montant), catégorie, urgence, risques juridique, de réputation et commercial, citations du message qui justifient le classement, résumé. La sortie est contrainte par un schéma JSON.
 5. **Règles métier déterministes** : priorité P1 à P4 avec délai de réponse cible, filet de mots-clés pour les risques, plancher d'urgence en cas de danger, détection des tentatives de manipulation.
 6. **Brouillon de réponse** : vouvoiement, un paragraphe par idée, aucun engagement (ni remboursement, ni reconnaissance de responsabilité), seul le délai de recontact est annoncé. Une relecture déterministe neutralise les accords genrés.
 7. **HubSpot** : le contact est créé ou mis à jour, puis un ticket priorisé est créé avec l'analyse complète, le brouillon et le message d'origine.
@@ -160,7 +161,7 @@ L'analyse est un **sous-workflow** appelé à la fois par le traitement de produ
 
 ## Limites
 
-- **18 exemples seulement** : un écart fait varier la précision d'environ 6 points. Les définitions du prompt et les mots-clés des règles ont été écrits en connaissant ces exemples, le score est donc probablement optimiste sur des réclamations inédites. L'étape suivante serait un jeu de test plus large, jamais vu pendant la conception.
+- **18 exemples seulement** : un écart fait varier la précision d'environ 6 points. Les définitions du prompt et les mots-clés des règles ont été écrits en connaissant ces exemples, le score est donc probablement optimiste sur des réclamations inédites. L'étape suivante serait un jeu de test plus large, jamais vu pendant la conception. L'étiquette « risque commercial » (3 cas positifs) a été ajoutée par l'auteur en même temps que sa détection : son 100 % est à confirmer sur des cas inédits.
 - **Le modèle n'est pas parfaitement déterministe**, même à température 0 : d'un passage à l'autre, un ou deux classements d'urgence changent.
 - **Débit limité par l'offre gratuite de Groq** : environ 2 analyses complètes par minute (analyse + brouillon). Les appels sont relancés automatiquement en cas de dépassement.
 - **Pas de vérification des faits** : le brouillon ne s'appuie que sur le message du client. En production, il faudrait le relier au système de gestion des dossiers (statut de commande, date de livraison prévue).

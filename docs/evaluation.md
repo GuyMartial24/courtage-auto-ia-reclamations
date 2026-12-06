@@ -1,6 +1,6 @@
 # Évaluation de l'analyse des réclamations
 
-Généré le 06/12/2026 à 16:36 par `scripts/evaluate.py`, sur 18 réclamations fictives étiquetées à la main ([data/reclamations_fictives.json](../data/reclamations_fictives.json)).
+Généré le 06/12/2026 à 21:10 par `scripts/evaluate.py`, sur 18 réclamations fictives étiquetées à la main ([data/reclamations_fictives.json](../data/reclamations_fictives.json)).
 
 ## Précision par champ
 
@@ -10,8 +10,9 @@ Généré le 06/12/2026 à 16:36 par `scripts/evaluate.py`, sur 18 réclamations
 | urgence | 89% (16/18) |
 | risque_juridique | 100% (18/18) |
 | risque_reputation | 100% (18/18) |
+| risque_commercial | 100% (18/18) |
 
-Temps de traitement : médiane 1.7 s, maximum 2.9 s (aller-retour complet du webhook).
+Temps de traitement : médiane 5.2 s, maximum 6.1 s (aller-retour complet du webhook).
 
 ## Matrice de confusion : categorie
 
@@ -41,8 +42,8 @@ La priorité combine l'urgence et les risques (voir le nœud « Règles métier 
 |---|---|---|---|---|---|
 | R01 : Voyant moteur allumé, voiture immobilisée | garantie_panne | haute | aucun | P2 (24 h) | · |
 | R02 : Mise en demeure - boîte de vitesses | garantie_panne | haute | juridique | P1 (4 h) | · |
-| R03 : Kilométrage falsifié ??? | non_conformite_annonce | haute | juridique, réputation | P1 (4 h) | · |
-| R04 : Rayures non signalées dans l'annonce | non_conformite_annonce | moyenne | aucun | P3 (48 h) | · |
+| R03 : Kilométrage falsifié ??? | non_conformite_annonce | haute | juridique, réputation, commercial | P1 (4 h) | · |
+| R04 : Rayures non signalées dans l'annonce | non_conformite_annonce | moyenne | commercial | P2 (24 h) | · |
 | R05 : Livraison toujours pas effectuée | delai_livraison | moyenne | aucun | P3 (48 h) | · |
 | R06 : TROISIÈME report de livraison | delai_livraison | haute | réputation | P1 (4 h) | · |
 | R07 : Frais de préparation non annoncés | prix_financement | moyenne | aucun | P3 (48 h) | · |
@@ -54,9 +55,9 @@ La priorité combine l'urgence et les risques (voir le nœud « Règles métier 
 | R13 : Rappel non effectué | relation_client | moyenne | aucun | P3 (48 h) | · |
 | R14 : Désinscription | autre | basse | aucun | P4 (120 h) | · |
 | R15 : Climatisation en panne | garantie_panne | moyenne | aucun | P3 (48 h) | · |
-| R16 : GPS annoncé mais absent | non_conformite_annonce | moyenne | aucun | P3 (48 h) | · |
+| R16 : GPS annoncé mais absent | non_conformite_annonce | moyenne | commercial | P2 (24 h) | · |
 | R17 : Date de livraison estimée ? | delai_livraison | basse | aucun | P4 (120 h) | · |
-| R18 : Freins défaillants - DANGER | garantie_panne | haute | juridique, réputation | P1 (4 h) | · |
+| R18 : Freins défaillants - DANGER | garantie_panne | haute | juridique, réputation | P1 (4 h) | risque juridique forcé par mot-clé : ufc, que choisir, pour responsable |
 
 ## Écarts détaillés
 
