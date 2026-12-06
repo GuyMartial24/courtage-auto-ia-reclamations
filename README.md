@@ -175,6 +175,10 @@ L'analyse est un **sous-workflow** appelé à la fois par le traitement de produ
 
 **Idempotence.** Les webhooks et les e-mails peuvent arriver en double. Le dédoublonnage s'appuie sur l'identifiant du message, ou sur une empreinte SHA-256 du contenu s'il est absent. Un doublon reçoit une réponse 200 explicite, pas une erreur qui provoquerait des relances.
 
+**Gestion des erreurs.** Les six workflows déclarent un même workflow d'erreur (*Error Trigger*) : toute exécution en échec envoie au responsable un e-mail avec le workflow, le nœud en cause, le message d'erreur, l'origine (réclamation, e-mail, planification) et un lien vers l'exécution. Les appels externes (LLM, HubSpot, envoi d'e-mails) sont relancés automatiquement trois fois avant d'être considérés en échec, et la démo affiche un message propre plutôt qu'une erreur technique. Testé avec une réclamation à l'adresse invalide, refusée par HubSpot : alerte reçue, aucun ticket ni e-mail partiel.
+
+![Alerte en cas d'erreur](docs/images/alerte-erreur.png)
+
 **Une validation humaine robuste.** Le lien de validation est protégé par un jeton propre à chaque exécution. Il ouvre un formulaire plutôt que de valider directement : un antivirus de messagerie qui visite les liens automatiquement ne peut pas approuver à la place du responsable.
 
 **Une démo publique en lecture seule par construction.** Le formulaire de démo appelle directement le sous-workflow d'analyse, sans passer par la branche qui écrit dans HubSpot ou envoie des e-mails. Protections : 2 000 caractères maximum, quota de 100 analyses par jour, échappement HTML de tout le contenu affiché, message propre si le modèle est indisponible.
@@ -186,6 +190,7 @@ L'analyse est un **sous-workflow** appelé à la fois par le traitement de produ
 - **18 exemples seulement** : un écart fait varier la précision d'environ 6 points. Les définitions du prompt et les mots-clés des règles ont été écrits en connaissant ces exemples, le score est donc probablement optimiste sur des réclamations inédites. L'étape suivante serait un jeu de test plus large, jamais vu pendant la conception. L'étiquette « risque commercial » (3 cas positifs) a été ajoutée par l'auteur en même temps que sa détection : son 100 % est à confirmer sur des cas inédits.
 - **Le modèle n'est pas parfaitement déterministe**, même à température 0 : d'un passage à l'autre, un ou deux classements d'urgence changent.
 - **Débit limité par l'offre gratuite de Groq** : environ 2 analyses complètes par minute (analyse + brouillon). Les appels sont relancés automatiquement en cas de dépassement.
+- **Reprise après erreur** : le dédoublonnage enregistre l'identifiant d'une réclamation dès sa réception. Une réclamation dont le traitement a échoué se relance depuis n8n (*Retry*) ; un nouvel envoi par webhook serait écarté comme doublon. Une amélioration serait de n'enregistrer l'identifiant qu'après la création du ticket.
 - **Pas de vérification des faits** : le brouillon ne s'appuie que sur le message du client. En production, il faudrait le relier au système de gestion des dossiers (statut de commande, date de livraison prévue).
 
 ## Améliorations envisagées
@@ -195,7 +200,6 @@ L'analyse est un **sous-workflow** appelé à la fois par le traitement de produ
 Aujourd'hui, une panne de la démo ou du traitement n'est repérée qu'en consultant n8n. Pour une mise en production, je mettrais en place :
 
 - **Une surveillance externe de disponibilité** (par exemple UptimeRobot, offre gratuite) : une sonde de type *Keyword* qui charge le formulaire de démo toutes les 5 minutes et alerte par e-mail si le texte attendu n'apparaît plus. Elle détecte une panne du serveur, du reverse proxy, du DNS ou de n8n, ainsi qu'un workflow dépublié, sans consommer de quota d'analyse. Une page de statut publique peut afficher le taux de disponibilité.
-- **Un workflow d'erreur n8n** (*Error Workflow*) : toute exécution en échec (fournisseur LLM indisponible, erreur HubSpot, envoi d'e-mail refusé) déclenche une alerte au responsable, avec le nom du nœud en cause et le lien vers l'exécution.
 - **Une sonde fonctionnelle quotidienne** : une réclamation de test envoyée en mode test à blanc, dont on vérifie la catégorie et la priorité. Elle détecte ce que la surveillance de disponibilité ne voit pas, comme un modèle retiré par le fournisseur ou une baisse de qualité des réponses.
 - **Un tableau de bord** en complément du rapport hebdomadaire : part des réponses envoyées sans modification, délai moyen entre la réception et la validation, évolution d'une semaine à l'autre.
 
@@ -215,6 +219,7 @@ Aujourd'hui, une panne de la démo ou du traitement n'est repérée qu'en consul
 | [workflows/uc1_demo_publique.json](workflows/uc1_demo_publique.json) | Formulaire de démo publique |
 | [workflows/uc1_dossiers_en_retard.json](workflows/uc1_dossiers_en_retard.json) | Alerte horaire sur les tickets en retard sur leur délai cible |
 | [workflows/uc1_rapport_hebdomadaire.json](workflows/uc1_rapport_hebdomadaire.json) | Rapport qualité hebdomadaire : statistiques et dysfonctionnements récurrents |
+| [workflows/uc1_alerte_erreurs.json](workflows/uc1_alerte_erreurs.json) | Alerte e-mail en cas d'échec de n'importe quel workflow |
 | [data/reclamations_fictives.json](data/reclamations_fictives.json) | 18 réclamations fictives étiquetées |
 | [scripts/evaluate.py](scripts/evaluate.py) | Script d'évaluation (bibliothèque standard Python uniquement) |
 | [docs/evaluation.md](docs/evaluation.md) | Dernier rapport d'évaluation |
@@ -235,8 +240,8 @@ docker compose up -d
 
 Puis, dans n8n (http://localhost:5679) :
 1. créer les credentials Groq, HubSpot Service Key, SMTP et IMAP ;
-2. importer d'abord `analyse_reclamation.json`, puis les cinq autres workflows, et sélectionner les credentials dans les nœuds concernés ;
-3. publier les six workflows.
+2. importer d'abord `uc1_alerte_erreurs.json` et `analyse_reclamation.json`, puis les cinq autres workflows, et sélectionner les credentials dans les nœuds concernés ;
+3. dans les paramètres de chaque workflow, choisir « UC1 – Alerte en cas d'erreur » comme *Error workflow*, puis publier les six workflows (le workflow d'erreur n'a pas besoin d'être publié).
 
 Évaluer la précision (en test à blanc, sans écriture dans HubSpot) :
 
