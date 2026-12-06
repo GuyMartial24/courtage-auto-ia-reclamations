@@ -115,6 +115,10 @@ Deux workflows planifiés exploitent les tickets HubSpot pour piloter le service
 |---|---|
 | ![Workflow des dossiers en retard](docs/images/workflow-dossiers-en-retard.png) | ![Workflow du rapport hebdomadaire](docs/images/workflow-rapport-hebdomadaire.png) |
 
+Exemple d'alerte reçue à 22 h : un ticket P1 resté au statut « Nouveau » au-delà de son délai cible de 4 heures, avec un lien direct vers le ticket dans HubSpot.
+
+![Alerte des dossiers en retard](docs/images/alerte-retard.png)
+
 Exemple de rapport reçu, sur les réclamations de test de la semaine : le modèle repère seul le problème récurrent (trois reports de livraison pour le même modèle) et propose des actions, en présentant les causes comme des hypothèses.
 
 ![Rapport hebdomadaire](docs/images/rapport-hebdomadaire.png)
