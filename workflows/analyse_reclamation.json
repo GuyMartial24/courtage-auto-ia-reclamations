@@ -62,21 +62,6 @@
     },
     {
       "parameters": {
-        "mode": "raw",
-        "jsonOutput": "={{ { ...$('Réclamation reçue').first().json, analyse: $json.output } }}",
-        "options": {}
-      },
-      "id": "07474abe-19df-47f9-a843-bbb19eb95c4c",
-      "name": "Résultat",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        560,
-        0
-      ]
-    },
-    {
-      "parameters": {
         "model": "openai/gpt-oss-120b",
         "options": {
           "temperature": 0
@@ -96,6 +81,19 @@
           "name": "Groq - courtage"
         }
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Règles métier déterministes appliquées après l'analyse du LLM.\n// Le LLM comprend le texte ; ces règles garantissent les décisions critiques :\n// elles sont testables, auditables et ne dépendent pas du modèle utilisé.\n\n// Texte en minuscules et sans accents, pour des recherches robustes\nconst normaliser = (texte) =>\n  (texte || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');\n\n// 1. Filet de mots-clés : chaque expression rend le risque certain,\n//    même si le LLM l'a manqué.\nconst MOTS_JURIDIQUES = [\n  'avocat', 'mise en demeure', 'mets en demeure', 'dgccrf', 'ufc', 'que choisir',\n  'mediateur', 'plainte', 'tribunal', 'justice', 'huissier', 'poursuites',\n  'association de consommateurs', 'pour responsable',\n];\nconst MOTS_REPUTATION = [\n  'avis google', 'un avis', 'avis negatif', 'trustpilot', 'facebook', 'instagram',\n  'tiktok', 'twitter', 'linkedin', 'reseaux sociaux', 'presse', 'journaliste',\n  'prevenir les autres', 'prevenir tout le monde',\n];\n// Sécurité des personnes : l'urgence ne peut pas être inférieure à « haute »\nconst MOTS_SECURITE = ['dangereux', 'danger', 'accident', 'securite'];\n\nconst trouver = (texte, mots) => mots.filter((mot) => texte.includes(mot));\n\n// 2. Priorité : urgence (basse 1, moyenne 2, haute 3) + 1 par risque\n//    4 et plus : P1 · 3 : P2 · 2 : P3 · 1 : P4\nconst POINTS_URGENCE = { basse: 1, moyenne: 2, haute: 3 };\nconst PRIORITES = {\n  P1: { libelle: 'critique', delai_reponse_h: 4, hubspot: 'HIGH' },\n  P2: { libelle: 'élevée', delai_reponse_h: 24, hubspot: 'HIGH' },\n  P3: { libelle: 'normale', delai_reponse_h: 48, hubspot: 'MEDIUM' },\n  P4: { libelle: 'faible', delai_reponse_h: 120, hubspot: 'LOW' },\n};\n\nconst reclamations = $('Réclamation reçue').all();\n\nreturn $input.all().map((item, i) => {\n  const reclamation = reclamations[i].json;\n  const llm = item.json.output;\n  const analyse = { ...llm, signaux: [...(llm.signaux || [])] };\n  const regles = [];\n  const texte = normaliser(`${reclamation.subject} ${reclamation.body}`);\n\n  const juridiques = trouver(texte, MOTS_JURIDIQUES);\n  if (juridiques.length && !analyse.risque_juridique) {\n    analyse.risque_juridique = true;\n    regles.push(`risque juridique forcé par mot-clé : ${juridiques.join(', ')}`);\n  }\n\n  const reputation = trouver(texte, MOTS_REPUTATION);\n  if (reputation.length && !analyse.risque_reputation) {\n    analyse.risque_reputation = true;\n    regles.push(`risque de réputation forcé par mot-clé : ${reputation.join(', ')}`);\n  }\n\n  const securite = trouver(texte, MOTS_SECURITE);\n  if (securite.length && analyse.urgence !== 'haute') {\n    regles.push(`urgence relevée de « ${analyse.urgence} » à « haute » (sécurité : ${securite.join(', ')})`);\n    analyse.urgence = 'haute';\n  }\n\n  const score = (POINTS_URGENCE[analyse.urgence] || 2)\n    + (analyse.risque_juridique ? 1 : 0)\n    + (analyse.risque_reputation ? 1 : 0);\n  const code = score >= 4 ? 'P1' : score === 3 ? 'P2' : score === 2 ? 'P3' : 'P4';\n\n  return {\n    json: {\n      ...reclamation,\n      analyse,\n      priorite: { code, score, ...PRIORITES[code] },\n      regles_appliquees: regles,\n      analyse_llm_brute: llm, // conservée pour l'audit : ce que le modèle a répondu\n    },\n    pairedItem: { item: i },\n  };\n});\n"
+      },
+      "id": "c7cbb7c2-51b5-4fa7-8a2d-28b5e6249ae8",
+      "name": "Règles métier",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        0
+      ]
     }
   ],
   "connections": {
@@ -114,7 +112,7 @@
       "main": [
         [
           {
-            "node": "Résultat",
+            "node": "Règles métier",
             "type": "main",
             "index": 0
           }
