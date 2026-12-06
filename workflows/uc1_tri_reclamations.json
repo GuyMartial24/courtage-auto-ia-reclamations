@@ -31,7 +31,7 @@
             {
               "id": "0a122bf9-e794-43ee-9bd3-93b15fa80ecf",
               "name": "source",
-              "value": "webhook",
+              "value": "={{ ['gmail'].includes($json.body.source) ? $json.body.source : 'webhook' }}",
               "type": "string"
             },
             {

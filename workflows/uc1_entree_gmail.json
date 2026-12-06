@@ -1,0 +1,67 @@
+{
+  "name": "UC1 – Entrée Gmail",
+  "nodes": [
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "format": "resolved",
+        "downloadAttachments": false,
+        "options": {
+          "customEmailConfig": "=[\"UNSEEN\", [\"TO\", \"{{ $env.RECLAMATIONS_EMAIL }}\"]]"
+        }
+      },
+      "id": "745258f5-0967-4ff1-ac61-be15b8f5ffdf",
+      "name": "Boîte des réclamations",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "imap": {
+          "id": "",
+          "name": "Gmail IMAP - courtage"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/reclamation-auto",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message_id: $json.messageId, source: 'gmail', from_email: $json.from?.value?.[0]?.address || '', from_name: $json.from?.value?.[0]?.name || '', subject: $json.subject || '', body: ($json.text || '').trim(), dry_run: false }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "5595f85c-9526-4f9b-94db-4d88066950fb",
+      "name": "Transmettre au tri",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Boîte des réclamations": {
+      "main": [
+        [
+          {
+            "node": "Transmettre au tri",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
