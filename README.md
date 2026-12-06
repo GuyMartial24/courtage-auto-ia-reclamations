@@ -165,6 +165,23 @@ L'analyse est un **sous-workflow** appelé à la fois par le traitement de produ
 - **Débit limité par l'offre gratuite de Groq** : environ 2 analyses complètes par minute (analyse + brouillon). Les appels sont relancés automatiquement en cas de dépassement.
 - **Pas de vérification des faits** : le brouillon ne s'appuie que sur le message du client. En production, il faudrait le relier au système de gestion des dossiers (statut de commande, date de livraison prévue).
 
+## Améliorations envisagées
+
+### Monitoring
+
+Aujourd'hui, une panne de la démo ou du traitement n'est repérée qu'en consultant n8n. Pour une mise en production, je mettrais en place :
+
+- **Une surveillance externe de disponibilité** (par exemple UptimeRobot, offre gratuite) : une sonde de type *Keyword* qui charge le formulaire de démo toutes les 5 minutes et alerte par e-mail si le texte attendu n'apparaît plus. Elle détecte une panne du serveur, du reverse proxy, du DNS ou de n8n, ainsi qu'un workflow dépublié, sans consommer de quota d'analyse. Une page de statut publique peut afficher le taux de disponibilité.
+- **Un workflow d'erreur n8n** (*Error Workflow*) : toute exécution en échec (fournisseur LLM indisponible, erreur HubSpot, envoi d'e-mail refusé) déclenche une alerte au responsable, avec le nom du nœud en cause et le lien vers l'exécution.
+- **Une sonde fonctionnelle quotidienne** : une réclamation de test envoyée en mode test à blanc, dont on vérifie la catégorie et la priorité. Elle détecte ce que la surveillance de disponibilité ne voit pas, comme un modèle retiré par le fournisseur ou une baisse de qualité des réponses.
+- **Un tableau de suivi** construit à partir des tickets HubSpot : volume par catégorie, part des réponses envoyées sans modification, délai entre la réception et la validation.
+
+### Autres pistes
+
+- Un jeu de test plus large, constitué de réclamations jamais vues pendant la conception, et une évaluation répétée pour mesurer la variabilité du modèle.
+- Un fournisseur de LLM hébergé dans l'UE (Mistral, déjà prévu dans le sous-workflow) ou auto-hébergé pour traiter de vraies réclamations.
+- La connexion au système de gestion des dossiers, pour que le brouillon s'appuie sur l'état réel de la commande.
+
 ## Contenu du dépôt
 
 | Chemin | Rôle |
