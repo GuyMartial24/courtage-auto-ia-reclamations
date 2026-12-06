@@ -435,7 +435,7 @@
       "webhookId": "22a13695-c346-4a0c-98c5-999dd668266a",
       "credentials": {
         "smtp": {
-          "id": "",
+          "id": "NrvHM2aOr4BvGGCX",
           "name": "Gmail SMTP - courtage"
         }
       }
@@ -506,7 +506,7 @@
       "webhookId": "3bc62a21-0b69-4f95-8751-5475688d1656",
       "credentials": {
         "smtp": {
-          "id": "",
+          "id": "NrvHM2aOr4BvGGCX",
           "name": "Gmail SMTP - courtage"
         }
       }
