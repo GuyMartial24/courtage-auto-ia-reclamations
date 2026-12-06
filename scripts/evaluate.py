@@ -25,7 +25,7 @@ RACINE = Path(__file__).resolve().parent.parent
 DONNEES = RACINE / "data" / "reclamations_fictives.json"
 RAPPORT = RACINE / "docs" / "evaluation.md"
 URL_PAR_DEFAUT = "http://localhost:5679/webhook/reclamation-auto"
-CHAMPS = ["categorie", "urgence", "risque_juridique", "risque_reputation"]
+CHAMPS = ["categorie", "urgence", "risque_juridique", "risque_reputation", "risque_commercial"]
 
 
 def analyser(url: str, reclamation: dict) -> tuple[dict, float]:
@@ -132,7 +132,8 @@ def main() -> None:
     for x in resultats:
         a, p = x["analyse"], x["priorite"]
         risques = ", ".join(n for n, c in [("juridique", "risque_juridique"),
-                                           ("réputation", "risque_reputation")] if a.get(c)) or "aucun"
+                                           ("réputation", "risque_reputation"),
+                                           ("commercial", "risque_commercial")] if a.get(c)) or "aucun"
         rapport.append(f"| {x['id']} : {x['sujet']} | {a.get('categorie', '')} | {a.get('urgence', '')} "
                        f"| {risques} | {p.get('code', '')} ({p.get('delai_reponse_h', '?')} h) "
                        f"| {'<br>'.join(x['regles']) or '·'} |")

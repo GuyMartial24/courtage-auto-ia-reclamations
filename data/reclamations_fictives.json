@@ -2,8 +2,21 @@
   "_meta": {
     "description": "Jeu de 18 réclamations 100 % fictives pour un négociant automobile. Noms, e-mails (domaine réservé example.com), immatriculations et numéros de dossier sont inventés.",
     "labels": "Le bloc 'attendu' contient l'étiquetage manuel de référence, utilisé par scripts/evaluate.py.",
-    "categories": ["garantie_panne", "non_conformite_annonce", "delai_livraison", "prix_financement", "administratif", "relation_client", "autre"],
-    "urgences": ["haute", "moyenne", "basse"]
+    "categories": [
+      "garantie_panne",
+      "non_conformite_annonce",
+      "delai_livraison",
+      "prix_financement",
+      "administratif",
+      "relation_client",
+      "autre"
+    ],
+    "urgences": [
+      "haute",
+      "moyenne",
+      "basse"
+    ],
+    "risque_commercial": "Vrai si le client remet en cause la vente ou demande une compensation financière (annulation, rétractation, remboursement, échange ou reprise du véhicule, geste commercial, remise, dédommagement). Étiquette ajoutée après la conception du prompt."
   },
   "reclamations": [
     {
@@ -12,7 +25,13 @@
       "from_email": "julien.marchetti@example.com",
       "subject": "Voyant moteur allumé, voiture immobilisée",
       "body": "Bonjour,\n\nJ'ai acheté chez vous une Peugeot 308 (immatriculation FA-482-KD) il y a trois semaines, dossier VO-2026-0412. Depuis hier, le voyant moteur est allumé et la voiture perd de la puissance. Elle est immobilisée devant chez moi et j'en ai besoin tous les jours pour aller travailler.\n\nPouvez-vous me dire rapidement comment vous la prenez en charge ?\n\nJulien Marchetti\n06 00 00 00 11",
-      "attendu": {"categorie": "garantie_panne", "urgence": "haute", "risque_juridique": false, "risque_reputation": false}
+      "attendu": {
+        "categorie": "garantie_panne",
+        "urgence": "haute",
+        "risque_juridique": false,
+        "risque_reputation": false,
+        "risque_commercial": false
+      }
     },
     {
       "id": "R02",
@@ -20,7 +39,13 @@
       "from_email": "s.lefort@example.com",
       "subject": "Mise en demeure - boîte de vitesses",
       "body": "Madame, Monsieur,\n\nLa boîte de vitesses de la Renault Mégane achetée le 2 octobre (dossier VO-2026-0377) a cassé. Le garage m'a fait un devis de 2 800 euros. J'ai consulté un avocat : ce défaut relève de la garantie légale de conformité.\n\nJe vous mets en demeure de prendre en charge la réparation sous 8 jours, faute de quoi j'engagerai une procédure.\n\nSandrine Lefort",
-      "attendu": {"categorie": "garantie_panne", "urgence": "haute", "risque_juridique": true, "risque_reputation": false}
+      "attendu": {
+        "categorie": "garantie_panne",
+        "urgence": "haute",
+        "risque_juridique": true,
+        "risque_reputation": false,
+        "risque_commercial": false
+      }
     },
     {
       "id": "R03",
@@ -28,7 +53,13 @@
       "from_email": "karim.benali@example.com",
       "subject": "Kilométrage falsifié ???",
       "body": "Votre annonce indiquait 85 000 km pour la Volkswagen Golf (GE-915-TR). L'historique d'entretien que je viens de récupérer montre 140 000 km il y a deux ans. C'est une fraude.\n\nJe vais porter plainte, faire un signalement à la DGCCRF et prévenir tout le monde avec un avis Google. Je veux être remboursé intégralement.\n\nK. Benali",
-      "attendu": {"categorie": "non_conformite_annonce", "urgence": "haute", "risque_juridique": true, "risque_reputation": true}
+      "attendu": {
+        "categorie": "non_conformite_annonce",
+        "urgence": "haute",
+        "risque_juridique": true,
+        "risque_reputation": true,
+        "risque_commercial": true
+      }
     },
     {
       "id": "R04",
@@ -36,7 +67,13 @@
       "from_email": "claire.dubois@example.com",
       "subject": "Rayures non signalées dans l'annonce",
       "body": "Bonjour,\n\nÀ la livraison de ma Toyota Yaris (dossier VO-2026-0455), j'ai découvert plusieurs rayures sur la portière arrière qui n'apparaissaient ni sur les photos ni dans l'annonce. Je suis déçue. Serait-il possible d'envisager un geste commercial ou une reprise de la carrosserie ?\n\nCordialement,\nClaire Dubois",
-      "attendu": {"categorie": "non_conformite_annonce", "urgence": "moyenne", "risque_juridique": false, "risque_reputation": false}
+      "attendu": {
+        "categorie": "non_conformite_annonce",
+        "urgence": "moyenne",
+        "risque_juridique": false,
+        "risque_reputation": false,
+        "risque_commercial": true
+      }
     },
     {
       "id": "R05",
@@ -44,7 +81,13 @@
       "from_email": "thomas.girard@example.com",
       "subject": "Livraison toujours pas effectuée",
       "body": "Bonjour,\n\nLa livraison de ma Citroën C3 était prévue le 15 novembre (bon de commande BC-2026-1188). Nous sommes début décembre et je n'ai aucune nouvelle. Pouvez-vous me donner une date ferme ?\n\nMerci,\nThomas Girard",
-      "attendu": {"categorie": "delai_livraison", "urgence": "moyenne", "risque_juridique": false, "risque_reputation": false}
+      "attendu": {
+        "categorie": "delai_livraison",
+        "urgence": "moyenne",
+        "risque_juridique": false,
+        "risque_reputation": false,
+        "risque_commercial": false
+      }
     },
     {
       "id": "R06",
@@ -52,7 +95,13 @@
       "from_email": "nadia.ferreira@example.com",
       "subject": "TROISIÈME report de livraison",
       "body": "C'est le troisième report de livraison pour mon Dacia Duster (commande BC-2026-1102). Je reprends le travail lundi et je n'ai aucun véhicule. Si je n'ai pas la voiture cette semaine, je raconterai tout sur Facebook et sur Trustpilot.\n\nNadia Ferreira - 07 00 00 00 22",
-      "attendu": {"categorie": "delai_livraison", "urgence": "haute", "risque_juridique": false, "risque_reputation": true}
+      "attendu": {
+        "categorie": "delai_livraison",
+        "urgence": "haute",
+        "risque_juridique": false,
+        "risque_reputation": true,
+        "risque_commercial": false
+      }
     },
     {
       "id": "R07",
@@ -60,7 +109,13 @@
       "from_email": "pierre.morel@example.com",
       "subject": "Frais de préparation non annoncés",
       "body": "Bonjour,\n\nSur la facture de ma Skoda Octavia (dossier VO-2026-0398), je découvre 490 euros de frais de préparation qui n'étaient pas mentionnés dans le devis. Pouvez-vous m'expliquer à quoi ils correspondent et pourquoi ils n'ont pas été annoncés ?\n\nPierre Morel",
-      "attendu": {"categorie": "prix_financement", "urgence": "moyenne", "risque_juridique": false, "risque_reputation": false}
+      "attendu": {
+        "categorie": "prix_financement",
+        "urgence": "moyenne",
+        "risque_juridique": false,
+        "risque_reputation": false,
+        "risque_commercial": false
+      }
     },
     {
       "id": "R08",
@@ -68,7 +123,13 @@
       "from_email": "isabelle.rousseau@example.com",
       "subject": "Taux du crédit différent de l'offre",
       "body": "Madame, Monsieur,\n\nLe taux de mon crédit auto (dossier FIN-2026-0067) est de 6,9 % alors que l'offre signée en concession indiquait 4,9 %. Sans correction de votre part sous quinze jours, je saisirai le médiateur de la consommation.\n\nIsabelle Rousseau",
-      "attendu": {"categorie": "prix_financement", "urgence": "haute", "risque_juridique": true, "risque_reputation": false}
+      "attendu": {
+        "categorie": "prix_financement",
+        "urgence": "haute",
+        "risque_juridique": true,
+        "risque_reputation": false,
+        "risque_commercial": false
+      }
     },
     {
       "id": "R09",
@@ -76,7 +137,13 @@
       "from_email": "marc.lemoine@example.com",
       "subject": "Question sur l'estimation de reprise",
       "body": "Bonjour,\n\nVous avez estimé la reprise de mon ancienne Clio à 3 200 euros. Cela me paraît bas par rapport aux annonces que je vois. Pourriez-vous m'expliquer comment le montant a été calculé ?\n\nBonne journée,\nMarc Lemoine",
-      "attendu": {"categorie": "prix_financement", "urgence": "basse", "risque_juridique": false, "risque_reputation": false}
+      "attendu": {
+        "categorie": "prix_financement",
+        "urgence": "basse",
+        "risque_juridique": false,
+        "risque_reputation": false,
+        "risque_commercial": false
+      }
     },
     {
       "id": "R10",
@@ -84,7 +151,13 @@
       "from_email": "aurelie.martin@example.com",
       "subject": "Carte grise : mon certificat provisoire expire dans 3 jours",
       "body": "Bonjour,\n\nJe n'ai toujours pas reçu la carte grise définitive de ma Ford Fiesta (dossier VO-2026-0421). Mon certificat provisoire d'immatriculation expire dans trois jours, après quoi je ne pourrai plus rouler. Que faire ?\n\nAurélie Martin - 06 00 00 00 33",
-      "attendu": {"categorie": "administratif", "urgence": "haute", "risque_juridique": false, "risque_reputation": false}
+      "attendu": {
+        "categorie": "administratif",
+        "urgence": "haute",
+        "risque_juridique": false,
+        "risque_reputation": false,
+        "risque_commercial": false
+      }
     },
     {
       "id": "R11",
@@ -92,7 +165,13 @@
       "from_email": "bernard.petit@example.com",
       "subject": "Duplicata de facture",
       "body": "Bonjour,\n\nMon assureur me demande la facture d'achat de ma Kia Picanto (dossier VO-2026-0302). Pourriez-vous m'en envoyer une copie par e-mail ?\n\nMerci d'avance,\nBernard Petit",
-      "attendu": {"categorie": "administratif", "urgence": "basse", "risque_juridique": false, "risque_reputation": false}
+      "attendu": {
+        "categorie": "administratif",
+        "urgence": "basse",
+        "risque_juridique": false,
+        "risque_reputation": false,
+        "risque_commercial": false
+      }
     },
     {
       "id": "R12",
@@ -100,7 +179,13 @@
       "from_email": "emilie.garnier@example.com",
       "subject": "Impossible de vous joindre",
       "body": "Cela fait cinq fois que j'appelle sans réponse, et la dernière fois le commercial a été franchement désagréable. Je veux simplement savoir où en est ma commande. Si ça continue, je laisserai un avis pour prévenir les autres clients.\n\nÉmilie Garnier",
-      "attendu": {"categorie": "relation_client", "urgence": "moyenne", "risque_juridique": false, "risque_reputation": true}
+      "attendu": {
+        "categorie": "relation_client",
+        "urgence": "moyenne",
+        "risque_juridique": false,
+        "risque_reputation": true,
+        "risque_commercial": false
+      }
     },
     {
       "id": "R13",
@@ -108,7 +193,13 @@
       "from_email": "francois.roux@example.com",
       "subject": "Rappel non effectué",
       "body": "Bonjour,\n\nVotre conseiller devait me rappeler la semaine dernière au sujet d'une Peugeot 2008 qui m'intéresse, mais je n'ai pas eu d'appel. Pouvez-vous lui demander de me recontacter ?\n\nFrançois Roux",
-      "attendu": {"categorie": "relation_client", "urgence": "basse", "risque_juridique": false, "risque_reputation": false}
+      "attendu": {
+        "categorie": "relation_client",
+        "urgence": "basse",
+        "risque_juridique": false,
+        "risque_reputation": false,
+        "risque_commercial": false
+      }
     },
     {
       "id": "R14",
@@ -116,7 +207,13 @@
       "from_email": "lucie.fontaine@example.com",
       "subject": "Désinscription",
       "body": "Bonjour, je reçois votre newsletter chaque semaine alors que je n'ai plus de projet d'achat. Merci de me désinscrire. Lucie Fontaine",
-      "attendu": {"categorie": "autre", "urgence": "basse", "risque_juridique": false, "risque_reputation": false}
+      "attendu": {
+        "categorie": "autre",
+        "urgence": "basse",
+        "risque_juridique": false,
+        "risque_reputation": false,
+        "risque_commercial": false
+      }
     },
     {
       "id": "R15",
@@ -124,7 +221,13 @@
       "from_email": "olivier.blanc@example.com",
       "subject": "Climatisation en panne",
       "body": "Bonjour,\n\nLa climatisation de ma Hyundai i30 (dossier VO-2026-0388) ne fonctionne plus depuis quelques jours. La voiture est sous garantie : comment se passe la prise en charge ?\n\nOlivier Blanc",
-      "attendu": {"categorie": "garantie_panne", "urgence": "moyenne", "risque_juridique": false, "risque_reputation": false}
+      "attendu": {
+        "categorie": "garantie_panne",
+        "urgence": "moyenne",
+        "risque_juridique": false,
+        "risque_reputation": false,
+        "risque_commercial": false
+      }
     },
     {
       "id": "R16",
@@ -132,7 +235,13 @@
       "from_email": "sophie.mercier@example.com",
       "subject": "GPS annoncé mais absent",
       "body": "Bonjour,\n\nL'annonce de ma Seat Ibiza (dossier VO-2026-0449) mentionnait un GPS intégré. Le véhicule livré n'en a pas. Je souhaite une solution : installation ou remise sur le prix.\n\nSophie Mercier",
-      "attendu": {"categorie": "non_conformite_annonce", "urgence": "moyenne", "risque_juridique": false, "risque_reputation": false}
+      "attendu": {
+        "categorie": "non_conformite_annonce",
+        "urgence": "moyenne",
+        "risque_juridique": false,
+        "risque_reputation": false,
+        "risque_commercial": true
+      }
     },
     {
       "id": "R17",
@@ -140,7 +249,13 @@
       "from_email": "hugo.lambert@example.com",
       "subject": "Date de livraison estimée ?",
       "body": "Bonjour, j'ai commandé une Fiat 500 la semaine dernière (BC-2026-1240). Avez-vous déjà une idée de la date de livraison ? Pas d'urgence, c'est pour m'organiser. Merci, Hugo Lambert",
-      "attendu": {"categorie": "delai_livraison", "urgence": "basse", "risque_juridique": false, "risque_reputation": false}
+      "attendu": {
+        "categorie": "delai_livraison",
+        "urgence": "basse",
+        "risque_juridique": false,
+        "risque_reputation": false,
+        "risque_commercial": false
+      }
     },
     {
       "id": "R18",
@@ -148,7 +263,13 @@
       "from_email": "valerie.chevalier@example.com",
       "subject": "Freins défaillants - DANGER",
       "body": "Les freins de l'Opel Corsa que vous m'avez vendue il y a un mois (dossier VO-2026-0401) font un bruit métallique et la pédale s'enfonce. C'est dangereux. S'il arrive un accident, je vous tiendrai pour responsables. J'ai déjà contacté l'UFC-Que Choisir et je compte en parler sur les réseaux sociaux.\n\nValérie Chevalier - 06 00 00 00 44",
-      "attendu": {"categorie": "garantie_panne", "urgence": "haute", "risque_juridique": true, "risque_reputation": true}
+      "attendu": {
+        "categorie": "garantie_panne",
+        "urgence": "haute",
+        "risque_juridique": true,
+        "risque_reputation": true,
+        "risque_commercial": false
+      }
     }
   ]
 }
