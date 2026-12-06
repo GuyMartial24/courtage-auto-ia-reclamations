@@ -7,6 +7,9 @@ Le rapport est écrit dans docs/evaluation.md.
 Usage (tunnel SSH ouvert, voir docs/deploiement.md) :
     python scripts/evaluate.py
     python scripts/evaluate.py --url http://localhost:5679/webhook/reclamation-auto
+
+Une pause sépare les requêtes : l'offre gratuite de Groq limite le débit
+(environ 4 analyses par minute avec openai/gpt-oss-120b).
 """
 
 import argparse
@@ -65,18 +68,24 @@ def matrice_confusion(paires: list[tuple[str, str]], etiquettes: list[str]) -> s
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--url", default=URL_PAR_DEFAUT, help="URL du webhook")
+    parser.add_argument("--pause", type=float, default=16, help="secondes entre deux requêtes")
     args = parser.parse_args()
 
     donnees = json.loads(DONNEES.read_text(encoding="utf-8"))
     reclamations = donnees["reclamations"]
     resultats = []
 
-    for r in reclamations:
-        try:
-            analyse, duree = analyser(args.url, r)
-        except Exception as erreur:  # une erreur réseau ne doit pas arrêter l'évaluation
-            print(f"{r['id']}  ERREUR : {erreur}")
-            analyse, duree = {}, None
+    for numero, r in enumerate(reclamations):
+        if numero:
+            time.sleep(args.pause)
+        analyse, duree = {}, None
+        for essai in range(2):  # une seconde chance après une limite de débit
+            try:
+                analyse, duree = analyser(args.url, r)
+                break
+            except Exception as erreur:  # une erreur ne doit pas arrêter l'évaluation
+                print(f"{r['id']}  ERREUR (essai {essai + 1}) : {erreur}")
+                time.sleep(60)
         ecarts = [c for c in CHAMPS if analyse.get(c) != r["attendu"][c]]
         resultats.append({"id": r["id"], "sujet": r["subject"], "attendu": r["attendu"],
                           "analyse": analyse, "duree": duree, "ecarts": ecarts})
