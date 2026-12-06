@@ -5,6 +5,7 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "reclamation-auto",
+        "responseMode": "lastNode",
         "options": {}
       },
       "id": "89c5dcac-aa13-407a-87b3-50af7850b3a5",
