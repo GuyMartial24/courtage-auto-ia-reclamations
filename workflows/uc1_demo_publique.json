@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "formTitle": "Courtage Auto : analyse IA d'une réclamation client",
+        "formTitle": "Démo : analyse IA d'une réclamation client automobile",
         "formDescription": "Collez une réclamation client (ou choisissez un exemple) : l'IA la classe, évalue l'urgence et les risques juridique et de réputation, puis calcule une priorité.\n\nDémo en lecture seule. N'entrez aucune donnée personnelle réelle : utilisez des noms et coordonnées inventés.",
         "formFields": {
           "values": [
