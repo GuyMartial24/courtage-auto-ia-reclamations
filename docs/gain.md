@@ -1,10 +1,10 @@
 # Gain de temps de l'automatisation
 
-Généré le 06/12/2026 à 20:20 par `scripts/estimer_gain.py`.
+Généré le 06/12/2026 à 20:54 par `scripts/estimer_gain.py`.
 
 ## 1. Temps mesuré avec l'automatisation
 
-Durées relevées dans les données d'exécution de n8n, sur des réclamations traitées en conditions réelles ([data/mesures_temps.json](../data/mesures_temps.json)).
+Durées relevées dans les données d'exécution de n8n, sur des réclamations fictives traitées de bout en bout sur l'infrastructure de démo (VPS, HubSpot, Gmail) ([data/mesures_temps.json](../data/mesures_temps.json)).
 
 | Réclamation | IA (analyse + brouillon) | HubSpot | Demande de validation envoyée après | Décision humaine | Clôture (envoi + ticket) | Décision |
 |---|---|---|---|---|---|---|
@@ -13,7 +13,7 @@ Durées relevées dans les données d'exécution de n8n, sur des réclamations t
 | Panne grave | 3.8 s | 0.8 s | 5.6 s | 3.7 min | 1.5 s | envoyée après modification |
 
 - **Partie automatique** : 6.0 à 8.2 s par réclamation, sans intervention.
-- **Temps humain restant** : la décision du responsable, médiane **2.4 min** (lecture de l'analyse et du brouillon, modification éventuelle, clic).
+- **Temps humain restant** : la décision du responsable, médiane **2.4 min** sur 3 essais réalisés par l'auteur (lecture de l'analyse et du brouillon, modification éventuelle, clic).
 
 ## 2. Temps de traitement manuel
 

@@ -102,7 +102,8 @@ def main() -> None:
         "",
         "## 1. Temps mesuré avec l'automatisation",
         "",
-        "Durées relevées dans les données d'exécution de n8n, sur des réclamations traitées en conditions réelles "
+        "Durées relevées dans les données d'exécution de n8n, sur des réclamations fictives traitées de bout en bout "
+        "sur l'infrastructure de démo (VPS, HubSpot, Gmail) "
         "([data/mesures_temps.json](../data/mesures_temps.json)).",
         "",
         "| Réclamation | IA (analyse + brouillon) | HubSpot | Demande de validation envoyée après | Décision humaine | Clôture (envoi + ticket) | Décision |",
@@ -114,7 +115,7 @@ def main() -> None:
     r += [
         "",
         f"- **Partie automatique** : {min(machine):.1f} à {max(machine):.1f} s par réclamation, sans intervention.",
-        f"- **Temps humain restant** : la décision du responsable, médiane **{auto_humain_min:.1f} min** "
+        f"- **Temps humain restant** : la décision du responsable, médiane **{auto_humain_min:.1f} min** sur {len(executions)} essais réalisés par l'auteur "
         "(lecture de l'analyse et du brouillon, modification éventuelle, clic).",
         "",
         "## 2. Temps de traitement manuel",

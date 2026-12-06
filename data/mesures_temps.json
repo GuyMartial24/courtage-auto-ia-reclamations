@@ -1,5 +1,5 @@
 {
-  "_description": "Durées mesurées dans les données d'exécution de n8n (production, 06/12/2026), réclamations reçues par e-mail ou webhook en mode réel.",
+  "_description": "Durées mesurées dans les données d'exécution de n8n (infrastructure de démo, 06/12/2026) : réclamations fictives reçues par e-mail ou webhook et traitées de bout en bout (HubSpot, e-mails), décision humaine prise par l'auteur.",
   "executions": [
     {
       "execution": 219,

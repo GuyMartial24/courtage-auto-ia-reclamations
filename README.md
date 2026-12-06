@@ -32,7 +32,7 @@ Un négociant ou courtier automobile reçoit des réclamations variées, surtout
 - **Un ticket HubSpot priorisé**, rattaché à la fiche du client.
 - **Un brouillon de réponse prudent** : il ne reconnaît aucune responsabilité et ne promet aucun remboursement.
 - **Une validation humaine avant tout envoi** : l'IA prépare, le responsable décide, et peut modifier la réponse.
-- **Un gain de temps mesuré** : la partie automatique prend 5 à 8 secondes ; il reste au responsable environ 2 minutes de décision par réclamation, contre une quinzaine de minutes estimées pour un traitement entièrement manuel ([calcul détaillé](docs/gain.md)).
+- **Un gain de temps mesuré** : la partie automatique prend 5 à 8 secondes ; il reste au responsable environ 2 minutes de décision par réclamation (médiane de 3 essais), contre une quinzaine de minutes estimées pour un traitement entièrement manuel ([calcul détaillé](docs/gain.md)).
 
 **[Essayer la démo en ligne](https://courtage-auto-demo.duckdns.org/form/reclamation-demo)** : collez une réclamation ou choisissez un exemple, l'analyse et le brouillon de réponse s'affichent en quelques secondes. La démo est en lecture seule : elle n'écrit ni dans le CRM ni dans une boîte e-mail.
 
@@ -51,16 +51,16 @@ Toutes les données du projet sont fictives (noms inventés, domaine réservé `
 | Risque juridique | 100 % (18/18) |
 | Risque de réputation | 100 % (18/18) |
 
-Analyse en 1,5 à 3 secondes par réclamation (aller-retour complet). Les limites de cette mesure sont détaillées plus bas.
+Durées par réclamation : **1,5 à 3 s pour l'analyse seule** (évaluation en test à blanc, aller-retour complet du webhook) et **3,8 à 5,3 s pour l'analyse suivie du brouillon de réponse** (chaîne complète, relevée dans les exécutions n8n). Les limites de ces mesures sont détaillées plus bas.
 
 ### Gain de temps
 
-Durées relevées dans les exécutions n8n de réclamations traitées en conditions réelles, comparées à un traitement manuel ([rapport complet](docs/gain.md), généré par [scripts/estimer_gain.py](scripts/estimer_gain.py)) :
+Durées relevées dans les exécutions n8n de réclamations fictives traitées de bout en bout sur l'infrastructure de démo (VPS, HubSpot, Gmail), comparées à un traitement manuel ([rapport complet](docs/gain.md), généré par [scripts/estimer_gain.py](scripts/estimer_gain.py)) :
 
 | Par réclamation | Traitement manuel | Avec l'automatisation |
 |---|---|---|
 | Lire, qualifier, saisir le ticket, rédiger, envoyer | ~15 min (estimation sourcée) | 5 à 8 s, automatiquement |
-| Temps humain | ~15 min | **~2,4 min** (décision, mesurée) |
+| Temps humain | ~15 min | **~2,4 min** (décision ; médiane de 3 essais par l'auteur) |
 | Délai avant qu'une urgence soit repérée | jusqu'à l'ouverture de la boîte e-mail | **moins de 10 s** |
 
 Soit environ **12,6 minutes gagnées par réclamation (84 %)**. Pour 200 réclamations par mois et 30 € par heure de conseiller, cela représente **42 heures et environ 1 260 € par mois**, soit plus d'une semaine de travail d'un conseiller.
@@ -94,7 +94,7 @@ Les contacts sont créés ou mis à jour automatiquement à partir de l'adresse 
 
 ### Validation humaine
 
-Un cas réel de bout en bout : un client écrit à la boîte des réclamations, le responsable reçoit l'e-mail de validation, corrige une phrase du brouillon dans le formulaire (l'engagement sur une « inspection complète » devient « un diagnostic pourra être planifié »), et c'est sa version qui part au client.
+Un cas complet, de bout en bout sur l'infrastructure de démo et avec une réclamation fictive : un client écrit à la boîte des réclamations, le responsable reçoit l'e-mail de validation, corrige une phrase du brouillon dans le formulaire (l'engagement sur une « inspection complète » devient « un diagnostic pourra être planifié »), et c'est sa version qui part au client.
 
 | 1. E-mail de validation reçu par le responsable | 2. Réclamation et réponse envoyée, dans la boîte du client |
 |---|---|
