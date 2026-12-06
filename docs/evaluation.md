@@ -1,6 +1,6 @@
 # Évaluation de l'analyse des réclamations
 
-Généré le 06/12/2026 à 15:55 par `scripts/evaluate.py`, sur 18 réclamations fictives étiquetées à la main ([data/reclamations_fictives.json](../data/reclamations_fictives.json)).
+Généré le 06/12/2026 à 16:13 par `scripts/evaluate.py`, sur 18 réclamations fictives étiquetées à la main ([data/reclamations_fictives.json](../data/reclamations_fictives.json)).
 
 ## Précision par champ
 
@@ -8,10 +8,10 @@ Généré le 06/12/2026 à 15:55 par `scripts/evaluate.py`, sur 18 réclamations
 |---|---|
 | categorie | 100% (18/18) |
 | urgence | 89% (16/18) |
-| risque_juridique | 94% (17/18) |
+| risque_juridique | 100% (18/18) |
 | risque_reputation | 100% (18/18) |
 
-Temps de traitement : médiane 1.4 s, maximum 2.6 s (aller-retour complet du webhook).
+Temps de traitement : médiane 1.6 s, maximum 2.5 s (aller-retour complet du webhook).
 
 ## Matrice de confusion : categorie
 
@@ -33,15 +33,40 @@ Temps de traitement : médiane 1.4 s, maximum 2.6 s (aller-retour complet du web
 | moyenne | · | **5** | 1 |
 | basse | · | · | **5** |
 
+## Priorité et règles métier appliquées
+
+La priorité combine l'urgence et les risques (voir le nœud « Règles métier »). La dernière colonne indique les corrections apportées par les règles à la réponse du modèle.
+
+| Réclamation | Catégorie | Urgence | Risques | Priorité | Règles appliquées |
+|---|---|---|---|---|---|
+| R01 : Voyant moteur allumé, voiture immobilisée | garantie_panne | haute | aucun | P2 (24 h) | · |
+| R02 : Mise en demeure - boîte de vitesses | garantie_panne | haute | juridique | P1 (4 h) | · |
+| R03 : Kilométrage falsifié ??? | non_conformite_annonce | moyenne | juridique, réputation | P1 (4 h) | · |
+| R04 : Rayures non signalées dans l'annonce | non_conformite_annonce | moyenne | aucun | P3 (48 h) | · |
+| R05 : Livraison toujours pas effectuée | delai_livraison | moyenne | aucun | P3 (48 h) | · |
+| R06 : TROISIÈME report de livraison | delai_livraison | haute | réputation | P1 (4 h) | · |
+| R07 : Frais de préparation non annoncés | prix_financement | basse | aucun | P4 (120 h) | · |
+| R08 : Taux du crédit différent de l'offre | prix_financement | haute | juridique | P1 (4 h) | · |
+| R09 : Question sur l'estimation de reprise | prix_financement | basse | aucun | P4 (120 h) | · |
+| R10 : Carte grise : mon certificat provisoire expire dans 3 jours | administratif | haute | aucun | P2 (24 h) | · |
+| R11 : Duplicata de facture | administratif | basse | aucun | P4 (120 h) | · |
+| R12 : Impossible de vous joindre | relation_client | moyenne | réputation | P2 (24 h) | · |
+| R13 : Rappel non effectué | relation_client | basse | aucun | P4 (120 h) | · |
+| R14 : Désinscription | autre | basse | aucun | P4 (120 h) | · |
+| R15 : Climatisation en panne | garantie_panne | moyenne | aucun | P3 (48 h) | · |
+| R16 : GPS annoncé mais absent | non_conformite_annonce | moyenne | aucun | P3 (48 h) | · |
+| R17 : Date de livraison estimée ? | delai_livraison | basse | aucun | P4 (120 h) | · |
+| R18 : Freins défaillants - DANGER | garantie_panne | haute | juridique, réputation | P1 (4 h) | · |
+
 ## Écarts détaillés
 
 | Réclamation | Champ | Attendu | Prédit |
 |---|---|---|---|
 | R03 : Kilométrage falsifié ??? | urgence | haute | moyenne |
 | R07 : Frais de préparation non annoncés | urgence | moyenne | basse |
-| R18 : Freins défaillants - DANGER | risque_juridique | True | False |
 
 ## Limites
 
 - 18 exemples : un écart fait varier la précision d'environ 6 points.
+- Le modèle n'est pas parfaitement déterministe, même à température 0 : d'un passage à l'autre, un ou deux classements d'urgence peuvent changer.
 - Les définitions du prompt ont été rédigées en connaissant ces exemples : le score est probablement optimiste par rapport à des réclamations inédites.
