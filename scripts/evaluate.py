@@ -9,7 +9,7 @@ Usage (tunnel SSH ouvert, voir docs/deploiement.md) :
     python scripts/evaluate.py --url http://localhost:5679/webhook/reclamation-auto
 
 Une pause sépare les requêtes : l'offre gratuite de Groq limite le débit
-(environ 4 analyses par minute avec openai/gpt-oss-120b).
+(environ 2 analyses par minute avec openai/gpt-oss-120b : analyse + brouillon).
 """
 
 import argparse
@@ -68,7 +68,7 @@ def matrice_confusion(paires: list[tuple[str, str]], etiquettes: list[str]) -> s
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--url", default=URL_PAR_DEFAUT, help="URL du webhook")
-    parser.add_argument("--pause", type=float, default=16, help="secondes entre deux requêtes")
+    parser.add_argument("--pause", type=float, default=30, help="secondes entre deux requêtes")
     args = parser.parse_args()
 
     donnees = json.loads(DONNEES.read_text(encoding="utf-8"))
