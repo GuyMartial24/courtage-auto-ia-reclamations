@@ -1,0 +1,240 @@
+{
+  "name": "UC1 – Démo publique",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Courtage Auto : analyse IA d'une réclamation client",
+        "formDescription": "Collez une réclamation client (ou choisissez un exemple) : l'IA la classe, évalue l'urgence et les risques juridique et de réputation, puis calcule une priorité.\n\nDémo en lecture seule. N'entrez aucune donnée personnelle réelle : utilisez des noms et coordonnées inventés.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Exemple",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Aucun (j'écris ma réclamation)"
+                  },
+                  {
+                    "option": "Panne : voiture immobilisée"
+                  },
+                  {
+                    "option": "Livraison reportée, menace d'avis en ligne"
+                  },
+                  {
+                    "option": "Crédit : taux contesté, médiateur"
+                  },
+                  {
+                    "option": "Simple demande de duplicata"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Objet",
+              "placeholder": "Facultatif, par exemple : Voiture en panne après l'achat"
+            },
+            {
+              "fieldLabel": "Réclamation",
+              "fieldType": "textarea",
+              "placeholder": "Collez ici le texte de la réclamation (2 000 caractères maximum). Laissez vide pour utiliser l'exemple choisi."
+            }
+          ]
+        },
+        "options": {
+          "path": "reclamation-demo",
+          "buttonLabel": "Analyser",
+          "appendAttribution": false
+        }
+      },
+      "id": "23fb3a03-2ed2-432b-aa76-d5edef1b5848",
+      "name": "Formulaire de démo",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "2e56e000-eae0-4bf0-a2c4-53e2493e18bd"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Contrôles de la démo publique, avant tout appel au modèle.\n// - longueur maximale du texte\n// - quota journalier d'analyses (protège le crédit de l'API)\n// - la démo est toujours en test à blanc : aucune écriture (CRM, e-mail)\n\nconst LONGUEUR_MAX = 2000;\nconst QUOTA_JOUR = 100;\n\n// Exemples tirés du jeu de réclamations fictives (data/reclamations_fictives.json)\nconst EXEMPLES = {\n  \"Panne : voiture immobilisée\": {\n    subject: \"Voyant moteur allumé, voiture immobilisée\",\n    body: \"Bonjour,\\n\\nJ'ai acheté chez vous une Peugeot 308 (immatriculation FA-482-KD) il y a trois semaines, dossier VO-2026-0412. Depuis hier, le voyant moteur est allumé et la voiture perd de la puissance. Elle est immobilisée devant chez moi et j'en ai besoin tous les jours pour aller travailler.\\n\\nPouvez-vous me dire rapidement comment vous la prenez en charge ?\\n\\nJulien Marchetti\\n06 00 00 00 11\",\n  },\n  \"Livraison reportée, menace d'avis en ligne\": {\n    subject: \"TROISIÈME report de livraison\",\n    body: \"C'est le troisième report de livraison pour mon Dacia Duster (commande BC-2026-1102). Je reprends le travail lundi et je n'ai aucun véhicule. Si je n'ai pas la voiture cette semaine, je raconterai tout sur Facebook et sur Trustpilot.\\n\\nNadia Ferreira - 07 00 00 00 22\",\n  },\n  \"Crédit : taux contesté, médiateur\": {\n    subject: \"Taux du crédit différent de l'offre\",\n    body: \"Madame, Monsieur,\\n\\nLe taux de mon crédit auto (dossier FIN-2026-0067) est de 6,9 % alors que l'offre signée en concession indiquait 4,9 %. Sans correction de votre part sous quinze jours, je saisirai le médiateur de la consommation.\\n\\nIsabelle Rousseau\",\n  },\n  \"Simple demande de duplicata\": {\n    subject: \"Duplicata de facture\",\n    body: \"Bonjour,\\n\\nMon assureur me demande la facture d'achat de ma Kia Picanto (dossier VO-2026-0302). Pourriez-vous m'en envoyer une copie par e-mail ?\\n\\nMerci d'avance,\\nBernard Petit\",\n  },\n};\n\nconst refus = (message) => [{ json: { statut: 'refus', message } }];\n\nconst formulaire = $json;\nlet corps = (formulaire['Réclamation'] || '').trim();\nlet objet = (formulaire['Objet'] || '').trim();\nconst exemple = EXEMPLES[formulaire['Exemple']];\n\n// Le texte saisi est prioritaire ; sinon, l'exemple choisi\nif (!corps && exemple) {\n  corps = exemple.body;\n  objet = objet || exemple.subject;\n}\n\nif (!corps) {\n  return refus('Collez une réclamation ou choisissez un exemple.');\n}\nif (corps.length + objet.length > LONGUEUR_MAX) {\n  return refus(`Le texte dépasse ${LONGUEUR_MAX} caractères. Raccourcissez-le, puis relancez l'analyse.`);\n}\n\n// Quota journalier, mémorisé dans les données statiques du workflow\n// (conservées entre les exécutions de production)\nconst memoire = $getWorkflowStaticData('global');\nconst aujourdhui = $now.toISODate();\nif (memoire.jour !== aujourdhui) {\n  memoire.jour = aujourdhui;\n  memoire.compte = 0;\n}\nif (memoire.compte >= QUOTA_JOUR) {\n  return refus('La démo a atteint son nombre maximal d\\'analyses pour aujourd\\'hui. Merci de revenir demain.');\n}\nmemoire.compte += 1;\n\nreturn [{\n  json: {\n    statut: 'ok',\n    message_id: `demo-${$execution.id}`,\n    source: 'demo',\n    from_name: 'Visiteur de la démo',\n    from_email: 'demo@example.com',\n    subject: objet,\n    body: corps,\n    received_at: $now.toISO(),\n    dry_run: true,\n  },\n}];\n"
+      },
+      "id": "ff6b1a5c-af47-4c54-a4f2-095bc39ad935",
+      "name": "Contrôles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "484666a5-9613-48e5-a427-43d74ba3b7d7",
+              "leftValue": "={{ $json.statut }}",
+              "rightValue": "ok",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5854e5c3-f7a6-4296-a184-28f655cb657b",
+      "name": "Recevable ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "2JxlsNr3FzwTAsHK",
+          "mode": "list",
+          "cachedResultName": "Analyse réclamation"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "d2a0885f-f8a1-4e95-b922-cbdaff23887d",
+      "name": "Analyse IA",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        -80
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Page de résultat de la démo publique.\n// Tout texte venant du visiteur ou du modèle est échappé avant d'être inséré\n// dans le HTML : un visiteur ne peut pas injecter de code dans la page.\n\nconst echapper = (valeur) => String(valeur ?? '')\n  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')\n  .replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\n\nconst CATEGORIES = {\n  garantie_panne: 'Garantie / panne',\n  non_conformite_annonce: \"Non-conformité à l'annonce\",\n  delai_livraison: 'Délai de livraison',\n  prix_financement: 'Prix / financement',\n  administratif: 'Administratif (carte grise, documents)',\n  relation_client: 'Relation client',\n  autre: 'Autre',\n};\nconst COULEURS = { P1: '#b42318', P2: '#c4320a', P3: '#175cd3', P4: '#475467' };\n\nconst page = (contenu) => `<!DOCTYPE html>\n<html lang=\"fr\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Analyse de la réclamation</title>\n<style>\n  body { font-family: system-ui, -apple-system, \"Segoe UI\", sans-serif; background: #f5f5f4; color: #1c1917; margin: 0; padding: 24px; }\n  main { max-width: 760px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 28px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }\n  h1 { font-size: 1.35rem; margin: 0 0 4px; }\n  .sous-titre { color: #57534e; margin: 0 0 20px; }\n  .priorite { display: inline-block; color: #fff; border-radius: 8px; padding: 6px 12px; font-weight: 600; }\n  table { width: 100%; border-collapse: collapse; margin: 16px 0; }\n  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #e7e5e4; vertical-align: top; }\n  th { width: 38%; color: #57534e; font-weight: 500; }\n  h2 { font-size: 1.05rem; margin: 22px 0 6px; }\n  ul { margin: 6px 0; padding-left: 20px; }\n  .note { background: #f5f5f4; border-radius: 8px; padding: 10px 12px; color: #44403c; font-size: .92rem; }\n  a.bouton { display: inline-block; margin-top: 20px; background: #1c1917; color: #fff; text-decoration: none; padding: 10px 16px; border-radius: 8px; }\n</style></head>\n<body><main>${contenu}\n<a class=\"bouton\" href=\"/form/reclamation-demo\" target=\"_top\">Analyser une autre réclamation</a>\n</main></body></html>`;\n\nconst r = $json;\n\n// Démo refusée par les contrôles (texte vide, trop long, quota)\nif (r.statut === 'refus') {\n  return [{ json: { html: page(`<h1>Analyse non lancée</h1><p>${echapper(r.message)}</p>`) } }];\n}\n\n// Échec du modèle (limite de débit, indisponibilité du fournisseur)\nif (r.error || !r.analyse) {\n  return [{ json: { html: page(`<h1>Analyse momentanément indisponible</h1>\n    <p>Le modèle d'IA est très sollicité en ce moment. Réessayez dans une minute.</p>`) } }];\n}\n\nconst a = r.analyse;\nconst p = r.priorite;\nconst oui = (b) => (b ? 'Oui' : 'Non');\nconst liste = (elements) => elements.length\n  ? `<ul>${elements.map((e) => `<li>${echapper(e)}</li>`).join('')}</ul>`\n  : '<p>Aucun.</p>';\nconst extraction = [\n  ['Client', a.nom_client], ['Véhicule', a.vehicule], ['Immatriculation', a.immatriculation],\n  ['N° de dossier', a.numero_dossier], ['Montant en jeu', a.montant_en_jeu_eur ? `${a.montant_en_jeu_eur} €` : ''],\n].filter(([, v]) => v).map(([k, v]) => `<tr><th>${k}</th><td>${echapper(v)}</td></tr>`).join('');\n\nconst html = page(`\n  <h1>Analyse de la réclamation</h1>\n  <p class=\"sous-titre\">${echapper(a.resume)}</p>\n  <span class=\"priorite\" style=\"background:${COULEURS[p.code] || '#475467'}\">\n    Priorité ${echapper(p.code)} (${echapper(p.libelle)}) : réponse sous ${echapper(p.delai_reponse_h)} h\n  </span>\n  <table>\n    <tr><th>Catégorie</th><td>${echapper(CATEGORIES[a.categorie] || a.categorie)}</td></tr>\n    <tr><th>Urgence</th><td>${echapper(a.urgence)}</td></tr>\n    <tr><th>Risque juridique</th><td>${oui(a.risque_juridique)}</td></tr>\n    <tr><th>Risque de réputation</th><td>${oui(a.risque_reputation)}</td></tr>\n    ${extraction}\n  </table>\n  <h2>Signaux relevés dans le message</h2>\n  ${liste(a.signaux || [])}\n  <h2>Règles métier appliquées</h2>\n  ${liste(r.regles_appliquees || [])}\n  <p class=\"note\">Démo en lecture seule : aucune donnée n'est enregistrée dans le CRM et aucun e-mail n'est envoyé.\n  En production, cette analyse crée un ticket HubSpot priorisé et un brouillon de réponse soumis à validation humaine.</p>\n`);\n\nreturn [{ json: { html } }];\n"
+      },
+      "id": "dd8262ad-1138-4aeb-aec9-02dafa750a8b",
+      "name": "Mise en page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "={{ $json.html }}",
+        "options": {}
+      },
+      "id": "f961b5f1-7b46-4c55-bfd9-d2ad981a7afa",
+      "name": "Afficher le résultat",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        0
+      ],
+      "webhookId": "d456826d-e1df-40aa-8827-3a308498588f"
+    }
+  ],
+  "connections": {
+    "Formulaire de démo": {
+      "main": [
+        [
+          {
+            "node": "Contrôles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contrôles": {
+      "main": [
+        [
+          {
+            "node": "Recevable ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recevable ?": {
+      "main": [
+        [
+          {
+            "node": "Analyse IA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mise en page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyse IA": {
+      "main": [
+        [
+          {
+            "node": "Mise en page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mise en page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mise en page": {
+      "main": [
+        [
+          {
+            "node": "Afficher le résultat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
