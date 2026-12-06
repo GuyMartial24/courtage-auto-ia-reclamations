@@ -224,4 +224,4 @@ Le déploiement sur un serveur est décrit dans [docs/deploiement.md](docs/deplo
 
 ---
 
-**Auteur** : Martial GADJEU | Data & AI Engineer
+**Auteur** : Martial GADJEU | Data & AI Engineer · [LinkedIn](https://www.linkedin.com/in/martial-gadjeu-4a95804b/)
