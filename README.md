@@ -1,6 +1,8 @@
 # Tri IA des réclamations clients d'un négociant automobile
 
-[![Démo en ligne](https://img.shields.io/badge/D%C3%A9mo-en%20ligne-2ea44f?style=for-the-badge)](https://courtage-auto-demo.duckdns.org/form/reclamation-demo)
+[![Cliquez ici pour lancer l'automatisation en direct](https://img.shields.io/badge/Cliquez%20ici-lancer%20l'automatisation%20en%20direct-2ea44f?style=for-the-badge)](https://courtage-auto-demo.duckdns.org/form/reclamation-demo)
+
+**Cliquez sur le bouton vert pour exécuter le workflow en direct** : saisissez une réclamation (ou choisissez un exemple), et l'automatisation l'analyse, calcule sa priorité et rédige un brouillon de réponse en quelques secondes. Aucun compte n'est nécessaire ; la démo est en lecture seule (rien n'est écrit dans le CRM, aucun e-mail n'est envoyé).
 
 ![n8n](https://img.shields.io/badge/n8n-2.47-EA4B71?logo=n8n&logoColor=white)
 ![Groq](https://img.shields.io/badge/Groq-gpt--oss--120b-F55036)
