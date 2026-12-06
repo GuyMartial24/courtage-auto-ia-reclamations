@@ -21,7 +21,7 @@
             {
               "id": "bc66daff-135f-48e9-869b-1ef8917bf65e",
               "name": "message_id",
-              "value": "={{ ($json.body.message_id ?? '').toString().trim() }}",
+              "value": "={{ ($json.body.message_id ?? '').toString().trim() || 'auto-' + [$json.body.from_email, $json.body.subject, $json.body.body].join('|').toLowerCase().hash('sha256').slice(0, 16) }}",
               "type": "string"
             },
             {
@@ -75,6 +75,57 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1a2cea80-4679-42d8-a8ce-46a1842bedec",
+              "leftValue": "={{ $json.dry_run }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ae17e2ae-6fa1-451d-8238-cf0a51bf4f8b",
+      "name": "Test à blanc ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.message_id }}",
+        "options": {}
+      },
+      "id": "bf614993-9834-4bbf-8cc4-d57e25381bc9",
+      "name": "Déjà traitée ?",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [660, 100]
+    },
+    {
+      "parameters": {},
+      "id": "40b1d18d-ad9a-4a2e-9591-d794ad59fef4",
+      "name": "Réclamation à analyser",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [880, 0]
     }
   ],
   "connections": {
@@ -83,6 +134,46 @@
         [
           {
             "node": "Normaliser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normaliser": {
+      "main": [
+        [
+          {
+            "node": "Test à blanc ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test à blanc ?": {
+      "main": [
+        [
+          {
+            "node": "Réclamation à analyser",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Déjà traitée ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Déjà traitée ?": {
+      "main": [
+        [
+          {
+            "node": "Réclamation à analyser",
             "type": "main",
             "index": 0
           }
