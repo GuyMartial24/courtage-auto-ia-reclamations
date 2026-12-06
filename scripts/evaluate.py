@@ -1,0 +1,136 @@
+"""Évalue le workflow sur le jeu de réclamations fictives étiquetées.
+
+Chaque réclamation est envoyée au webhook en mode test à blanc (dry_run),
+puis l'analyse renvoyée est comparée à l'étiquetage manuel (bloc « attendu »).
+Le rapport est écrit dans docs/evaluation.md.
+
+Usage (tunnel SSH ouvert, voir docs/deploiement.md) :
+    python scripts/evaluate.py
+    python scripts/evaluate.py --url http://localhost:5679/webhook/reclamation-auto
+"""
+
+import argparse
+import json
+import statistics
+import time
+import urllib.request
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parent.parent
+DONNEES = RACINE / "data" / "reclamations_fictives.json"
+RAPPORT = RACINE / "docs" / "evaluation.md"
+URL_PAR_DEFAUT = "http://localhost:5679/webhook/reclamation-auto"
+CHAMPS = ["categorie", "urgence", "risque_juridique", "risque_reputation"]
+
+
+def analyser(url: str, reclamation: dict) -> tuple[dict, float]:
+    """Envoie une réclamation au webhook et renvoie (analyse, durée en secondes)."""
+    charge = {
+        "message_id": f"eval-{reclamation['id']}",
+        "from_name": reclamation["from_name"],
+        "from_email": reclamation["from_email"],
+        "subject": reclamation["subject"],
+        "body": reclamation["body"],
+        "dry_run": True,
+    }
+    requete = urllib.request.Request(
+        url,
+        data=json.dumps(charge, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json; charset=utf-8"},
+        method="POST",
+    )
+    debut = time.perf_counter()
+    with urllib.request.urlopen(requete, timeout=120) as reponse:
+        resultat = json.loads(reponse.read().decode("utf-8"))
+    return resultat.get("analyse", {}), time.perf_counter() - debut
+
+
+def matrice_confusion(paires: list[tuple[str, str]], etiquettes: list[str]) -> str:
+    """Matrice de confusion en Markdown : lignes = attendu, colonnes = prédit."""
+    compte = Counter(paires)
+    entete = "| attendu \\ prédit | " + " | ".join(etiquettes) + " |"
+    separateur = "|---|" + "---|" * len(etiquettes)
+    lignes = [entete, separateur]
+    for attendu in etiquettes:
+        cellules = []
+        for predit in etiquettes:
+            n = compte[(attendu, predit)]
+            cellules.append(f"**{n}**" if attendu == predit and n else (str(n) if n else "·"))
+        lignes.append(f"| {attendu} | " + " | ".join(cellules) + " |")
+    return "\n".join(lignes)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--url", default=URL_PAR_DEFAUT, help="URL du webhook")
+    args = parser.parse_args()
+
+    donnees = json.loads(DONNEES.read_text(encoding="utf-8"))
+    reclamations = donnees["reclamations"]
+    resultats = []
+
+    for r in reclamations:
+        try:
+            analyse, duree = analyser(args.url, r)
+        except Exception as erreur:  # une erreur réseau ne doit pas arrêter l'évaluation
+            print(f"{r['id']}  ERREUR : {erreur}")
+            analyse, duree = {}, None
+        ecarts = [c for c in CHAMPS if analyse.get(c) != r["attendu"][c]]
+        resultats.append({"id": r["id"], "sujet": r["subject"], "attendu": r["attendu"],
+                          "analyse": analyse, "duree": duree, "ecarts": ecarts})
+        statut = "OK" if not ecarts else "écarts : " + ", ".join(ecarts)
+        print(f"{r['id']}  {duree or 0:5.1f} s  {statut}")
+
+    total = len(resultats)
+    precision = {c: sum(c not in x["ecarts"] for x in resultats) / total for c in CHAMPS}
+    durees = [x["duree"] for x in resultats if x["duree"] is not None]
+
+    rapport = [
+        "# Évaluation de l'analyse des réclamations",
+        "",
+        f"Généré le {datetime.now():%d/%m/%Y à %H:%M} par `scripts/evaluate.py`, "
+        f"sur {total} réclamations fictives étiquetées à la main "
+        "([data/reclamations_fictives.json](../data/reclamations_fictives.json)).",
+        "",
+        "## Précision par champ",
+        "",
+        "| Champ | Précision |",
+        "|---|---|",
+    ]
+    for c in CHAMPS:
+        bons = round(precision[c] * total)
+        rapport.append(f"| {c} | {precision[c]:.0%} ({bons}/{total}) |")
+    if durees:
+        rapport += ["", f"Temps de traitement : médiane {statistics.median(durees):.1f} s, "
+                        f"maximum {max(durees):.1f} s (aller-retour complet du webhook)."]
+
+    for champ, etiquettes in [("categorie", donnees["_meta"]["categories"]),
+                              ("urgence", donnees["_meta"]["urgences"])]:
+        paires = [(x["attendu"][champ], x["analyse"].get(champ, "(vide)")) for x in resultats]
+        rapport += ["", f"## Matrice de confusion : {champ}", "", matrice_confusion(paires, etiquettes)]
+
+    erreurs = [x for x in resultats if x["ecarts"]]
+    rapport += ["", "## Écarts détaillés", ""]
+    if not erreurs:
+        rapport.append("Aucun écart.")
+    else:
+        rapport += ["| Réclamation | Champ | Attendu | Prédit |", "|---|---|---|---|"]
+        for x in erreurs:
+            for c in x["ecarts"]:
+                rapport.append(f"| {x['id']} : {x['sujet']} | {c} | {x['attendu'][c]} | "
+                               f"{x['analyse'].get(c, '(vide)')} |")
+
+    rapport += ["", "## Limites", "",
+                "- 18 exemples : un écart fait varier la précision d'environ 6 points.",
+                "- Les définitions du prompt ont été rédigées en connaissant ces exemples : "
+                "le score est probablement optimiste par rapport à des réclamations inédites.", ""]
+
+    RAPPORT.write_text("\n".join(rapport), encoding="utf-8")
+    print("\n" + " | ".join(f"{c} {precision[c]:.0%}" for c in CHAMPS))
+    print(f"Rapport : {RAPPORT.relative_to(RACINE)}")
+
+
+if __name__ == "__main__":
+    main()
