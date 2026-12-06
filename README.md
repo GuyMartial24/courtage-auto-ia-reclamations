@@ -1,5 +1,17 @@
 # Tri IA des réclamations clients d'un négociant automobile
 
+[![Démo en ligne](https://img.shields.io/badge/D%C3%A9mo-en%20ligne-2ea44f?style=for-the-badge)](https://courtage-auto-demo.duckdns.org/form/reclamation-demo)
+
+![n8n](https://img.shields.io/badge/n8n-2.47-EA4B71?logo=n8n&logoColor=white)
+![Groq](https://img.shields.io/badge/Groq-gpt--oss--120b-F55036)
+![Mistral AI](https://img.shields.io/badge/Mistral%20AI-alternative%20UE-FA520F?logo=mistralai&logoColor=white)
+![HubSpot](https://img.shields.io/badge/HubSpot-CRM-FF7A59?logo=hubspot&logoColor=white)
+![Gmail](https://img.shields.io/badge/Gmail-SMTP%20%2F%20IMAP-EA4335?logo=gmail&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Caddy](https://img.shields.io/badge/Caddy-HTTPS-1F88C0?logo=caddy&logoColor=white)
+![Python](https://img.shields.io/badge/Python-%C3%A9valuation-3776AB?logo=python&logoColor=white)
+
 Un workflow n8n qui reçoit les réclamations clients (par e-mail ou par API), les analyse avec un LLM, calcule une priorité avec des règles métier, crée un ticket dans HubSpot et prépare une réponse. **Aucune réponse ne part sans la validation d'un responsable.**
 
 **[Essayer la démo en ligne](https://courtage-auto-demo.duckdns.org/form/reclamation-demo)** : collez une réclamation ou choisissez un exemple, l'analyse et le brouillon de réponse s'affichent en quelques secondes. La démo est en lecture seule : elle n'écrit ni dans le CRM ni dans une boîte e-mail.
