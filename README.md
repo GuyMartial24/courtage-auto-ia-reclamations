@@ -111,6 +111,10 @@ Deux workflows planifiés exploitent les tickets HubSpot pour piloter le service
 - **UC1 – Dossiers en retard** (toutes les heures) : interroge les tickets ouverts (« Nouveau » ou « En attente de nous »), compare leur ancienneté au délai cible de leur priorité, et envoie un e-mail récapitulatif avec un lien direct vers chaque ticket en retard. Un ticket n'est signalé qu'une fois (dédoublonnage entre exécutions).
 - **UC1 – Rapport hebdomadaire** (chaque lundi à 8 h) : calcule les chiffres de la semaine de façon déterministe (catégories, priorités, risques juridique, de réputation et commercial, étapes), puis demande au LLM d'identifier les dysfonctionnements récurrents et de proposer des actions correctives, présentées comme des hypothèses à valider. Seuls les catégories et les résumés sont transmis au modèle, jamais le nom ou l'adresse d'un client.
 
+Exemple de rapport reçu, sur les réclamations de test de la semaine : le modèle repère seul le problème récurrent (trois reports de livraison pour le même modèle) et propose des actions, en présentant les causes comme des hypothèses.
+
+![Rapport hebdomadaire](docs/images/rapport-hebdomadaire.png)
+
 ## Architecture
 
 ```mermaid
