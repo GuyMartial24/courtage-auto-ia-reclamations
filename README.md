@@ -78,7 +78,7 @@ Le temps manuel de 15 minutes est une estimation tirée de repères publics : 6 
 7. **HubSpot** : le contact est créé ou mis à jour, puis un ticket priorisé est créé avec l'analyse complète, le brouillon et le message d'origine.
 8. **Validation humaine** : le responsable reçoit un e-mail récapitulatif et ouvre un formulaire pour envoyer la réponse, la modifier avant envoi, ou traiter lui-même. Le ticket change d'étape selon la décision. Sans décision sous 48 h, rien n'est envoyé.
 
-### Dans HubSpot
+### Dans le CRM HubSpot
 
 Chaque réclamation devient un ticket priorisé. L'étape du ticket suit la décision du responsable : **Nouveau** à la création, **En attente de contact** quand la réponse est envoyée, **En attente** quand un conseiller la reprend.
 
