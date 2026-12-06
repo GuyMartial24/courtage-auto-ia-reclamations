@@ -50,6 +50,12 @@ services:
       WEBHOOK_URL: ${WEBHOOK_URL:-http://localhost:5679/}
       # Nombre de reverse proxies devant n8n (1 sur le VPS : Caddy)
       N8N_PROXY_HOPS: ${N8N_PROXY_HOPS:-0}
+      # Adresses e-mail, lues dans les workflows avec {{ $env.NOM }} :
+      # elles restent dans le .env du serveur, jamais dans le dépôt public
+      EXPEDITEUR_EMAIL: ${EXPEDITEUR_EMAIL:-}
+      VALIDATEUR_EMAIL: ${VALIDATEUR_EMAIL:-}
+      RECLAMATIONS_EMAIL: ${RECLAMATIONS_EMAIL:-}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       # Fuseau horaire : sans ça, n8n planifie à l'heure de New York
       GENERIC_TIMEZONE: Europe/Paris
       TZ: Europe/Paris
