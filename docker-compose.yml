@@ -57,6 +57,11 @@ services:
       RECLAMATIONS_EMAIL: ${RECLAMATIONS_EMAIL:-}
       # Début de l'URL d'un ticket HubSpot (liens dans les alertes), propre au compte
       HUBSPOT_URL_TICKETS: ${HUBSPOT_URL_TICKETS:-}
+      # Projet lié courtage-auto-ia-appels (agent vocal Aircall), servi par la même instance :
+      # jeton du webhook Aircall, destinataire des alertes de rappel, propriétaire des tâches HubSpot
+      AIRCALL_WEBHOOK_TOKEN: ${AIRCALL_WEBHOOK_TOKEN:-}
+      CONSEILLER_EMAIL: ${CONSEILLER_EMAIL:-}
+      HUBSPOT_OWNER_ID: ${HUBSPOT_OWNER_ID:-}
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       # Fuseau horaire : sans ça, n8n planifie à l'heure de New York
       GENERIC_TIMEZONE: Europe/Paris
