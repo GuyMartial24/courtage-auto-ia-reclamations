@@ -16,6 +16,8 @@
 
 Un workflow n8n qui reçoit les réclamations clients (par e-mail ou par API), les analyse avec un LLM, calcule une priorité avec des règles métier, crée un ticket dans HubSpot et prépare une réponse. **Aucune réponse ne part sans la validation d'un responsable.**
 
+> **Projet lié** : [courtage-auto-ia-appels](https://github.com/GuyMartial24/courtage-auto-ia-appels) traite les appels non décrochés avec un agent vocal IA. Une réclamation reçue par téléphone arrive dans le même pipeline de tickets HubSpot, avec les mêmes niveaux de priorité, que les réclamations reçues par e-mail.
+
 ## Problématique
 
 Un négociant ou courtier automobile reçoit des réclamations variées, surtout par e-mail : pannes sous garantie, véhicule non conforme à l'annonce, retards de livraison, frais ou financement contestés, carte grise, service client injoignable. Traitées à la main, dans l'ordre d'arrivée, elles posent quatre problèmes :
