@@ -22,19 +22,19 @@ Les deux projets forment un seul système pour le service client. Ce dépôt ré
 
 ```mermaid
 flowchart LR
-    subgraph EM[Canal e-mail : ce projet]
+    subgraph EM["Canal e-mail : ce projet"]
         direction LR
         E[E-mail de<br/>réclamation] --> AE[n8n : analyse LLM<br/>priorité P1-P4]
     end
-    subgraph TEL[Canal téléphone : réalisé dans courtage-auto-ia-appels]
+    subgraph TEL["Canal téléphone : réalisé dans courtage-auto-ia-appels"]
         direction LR
         A[Appel sans réponse<br/>en 15 s] --> AG[Agent vocal IA<br/>Aircall] --> AT[n8n : priorité P1-P4]
     end
     AE -- "contact + ticket" --> H
     AT -- "contact, tâche de rappel, note,<br/>ticket si réclamation" --> H
     H[(HubSpot<br/>même pipeline de tickets,<br/>mêmes priorités)]
-    H -- e-mail --> V[Réponse rédigée par l'IA,<br/>validée par un responsable]
-    H -- téléphone --> R[Rappel par un conseiller<br/>alerte, relance, rapport]
+    H -- "e-mail" --> V[Réponse rédigée par l'IA,<br/>validée par un responsable]
+    H -- "téléphone" --> R[Rappel par un conseiller<br/>alerte, relance, rapport]
 ```
 
 Les deux canaux tournent sur la même instance n8n et partagent ses identifiants HubSpot, Groq et Gmail ; chacun garde sa propre analyse, adaptée à son entrée.
